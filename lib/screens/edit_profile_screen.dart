@@ -8,6 +8,7 @@ import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import '../theme/app_theme.dart';
 
+/// Pantalla para actualizar foto de perfil (Cloudinary), datos de envío y nombre de tienda.
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
 
@@ -49,6 +50,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
+  /// Selecciona una imagen de galería comprimida para usarla como nuevo avatar.
   Future<void> _pickAvatar() async {
     final file = await _picker.pickImage(
       source: ImageSource.gallery,
@@ -64,6 +66,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
   }
 
+  /// Envía los cambios a AuthProvider para actualizar Cloudinary, Firestore y Firebase Auth.
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 

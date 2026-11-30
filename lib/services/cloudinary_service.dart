@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
+/// Servicio para subir imágenes (productos y avatares) a Cloudinary vía API REST.
 class CloudinaryService {
   static const String _cloudName = 'wi5mei7f';
   static const String _uploadPreset = 'm_commerce_uploads';
@@ -10,7 +11,7 @@ class CloudinaryService {
   Uri get _uploadUri =>
       Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload');
 
-  /// Sube una imagen seleccionada desde galería/cámara (Web y Móvil)
+  /// Lee los bytes de un `XFile` (compatible con Web y Móvil) y los sube a Cloudinary.
   Future<String> uploadXFile(XFile file, {required String category}) async {
     final bytes = await file.readAsBytes();
     return uploadBytes(
@@ -20,7 +21,7 @@ class CloudinaryService {
     );
   }
 
-  /// Sube bytes directos (útil también para capturas del Custom Lab)
+  /// Envía bytes en crudo (`Uint8List`) a la carpeta `m_commerce/<categoria>` y devuelve su `secure_url`.
   Future<String> uploadBytes(
     Uint8List bytes, {
     required String category,

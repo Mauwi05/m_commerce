@@ -8,6 +8,7 @@ import '../services/cloudinary_service.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
 
+/// Formulario para que un vendedor suba fotos a Cloudinary y publique productos en Firestore.
 class AddProductScreen extends StatefulWidget {
   const AddProductScreen({super.key});
 
@@ -44,6 +45,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     super.dispose();
   }
 
+  /// Abre la galería y guarda tanto el XFile como sus bytes para previsualizar en Web y Móvil.
   Future<void> _pickImage() async {
     final file = await _picker.pickImage(
       source: ImageSource.gallery,
@@ -58,6 +60,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     });
   }
 
+  /// Valida el formulario, sube la foto a Cloudinary y crea el documento en Firestore.
   Future<void> _publishProduct() async {
     if (!_formKey.currentState!.validate()) return;
     if (_pickedImage == null) {

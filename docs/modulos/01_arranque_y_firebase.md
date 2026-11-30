@@ -1,7 +1,7 @@
 # Módulo 01: Arranque, Configuración de Firebase e Inyección de Estado
 
 ## ¿Qué hace y para qué sirve?
-Inicializa el motor de Flutter y la conexión con Firebase antes de renderizar la interfaz, inyecta los proveedores globales de estado (`AuthProvider` y `LocaleProvider`) y controla el acceso inicial mostrando `HomeScreen` o `LoginScreen` según exista una sesión activa.
+Inicializa el motor de Flutter y la conexión con Firebase antes de renderizar la interfaz, inyecta los proveedores globales de estado (`AuthProvider`, `LocaleProvider` y `CartProvider`) y controla el acceso inicial mostrando `HomeScreen` o `LoginScreen` según exista una sesión activa.
 
 ## Archivos involucrados
 
@@ -15,7 +15,7 @@ Inicializa el motor de Flutter y la conexión con Firebase antes de renderizar l
 ## Funcionamiento interno
 1. `WidgetsFlutterBinding.ensureInitialized()` asegura que los bindings nativos estén listos antes de llamadas asíncronas.
 2. `Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)` conecta la app con el proyecto de Firebase.
-3. `MultiProvider` registra `AuthProvider` y `LocaleProvider` en la raíz del árbol de widgets.
+3. `MultiProvider` registra `AuthProvider`, `LocaleProvider` y `CartProvider` en la raíz del árbol de widgets.
 4. `AuthWrapper` observa `AuthProvider`:
    - Si `isInitializing == true`, muestra un `CircularProgressIndicator`.
    - Si `isAuthenticated == true`, abre `HomeScreen`.

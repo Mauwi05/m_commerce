@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+/// Modelo que representa a un usuario (comprador o vendedor) dentro de Firestore (`users`).
 class UserModel {
   final String uid;
   final String name;
@@ -8,8 +9,8 @@ class UserModel {
   final String? phone;
   final String? bio;
   final String? address;
-  final bool isSeller;
-  final String? storeName;
+  final bool isSeller; // Indica si el usuario ya activó su tienda para publicar productos
+  final String? storeName; // Nombre público de su tienda o marca
   final DateTime createdAt;
 
   UserModel({
@@ -25,6 +26,7 @@ class UserModel {
     required this.createdAt,
   });
 
+  /// Convierte el objeto en un mapa compatible con Cloud Firestore.
   Map<String, dynamic> toMap() {
     return {
       'uid': uid,
@@ -40,6 +42,7 @@ class UserModel {
     };
   }
 
+  /// Reconstruye un `UserModel` a partir de un documento leído de Firestore.
   factory UserModel.fromMap(Map<String, dynamic> map) {
     return UserModel(
       uid: map['uid'] ?? '',

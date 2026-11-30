@@ -1,4 +1,4 @@
-# Módulo 08: Pruebas y Referencia de Comandos
+# Módulo 09: Pruebas y Referencia de Comandos
 
 ## ¿Qué hace y para qué sirve?
 Agrupa las pruebas base del proyecto y sirve como guía rápida de todos los comandos de Flutter, Dart, Firebase y Git utilizados durante el desarrollo.
@@ -44,8 +44,12 @@ flutter test
 # Revisar archivos modificados
 git status
 
-# Agregar un archivo al último commit local (antes de hacer push)
-git add test/widget_test.dart
+# Agregar cambios y crear commit
+git add .
+git commit -m "feat(cart,checkout): implement product detail, cart state, and atomic firestore checkout"
+
+# Agregar un archivo olvidado al último commit local (antes de hacer push)
+git add <archivo>
 git commit --amend --no-edit
 
 # Subir cambios al repositorio remoto

@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 
+/// Botón reutilizable para el AppBar que abre un diálogo de confirmación antes de cerrar sesión.
 class LogoutButton extends StatelessWidget {
   const LogoutButton({super.key});
 
+  /// Muestra un modal para evitar cierres accidentales y limpia el historial de rutas al salir.
   void _showLogoutDialog(BuildContext context, LocaleProvider loc) {
     showDialog(
       context: context,

@@ -11,6 +11,7 @@ import '../widgets/product_card.dart';
 import 'cart_screen.dart';
 import 'product_detail_screen.dart';
 
+/// Pantalla principal del catálogo en tiempo real con Hero Banner, filtros y acceso al carrito.
 class ExploreScreen extends StatefulWidget {
   final VoidCallback onGoToDrops;
 
@@ -82,6 +83,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           const SizedBox(width: 8),
         ],
       ),
+      // Escucha los productos de Firestore en vivo y filtra la categoría seleccionada en memoria.
       body: StreamBuilder<List<ProductModel>>(
         stream: _productService.getProductsStream(),
         builder: (context, snapshot) {
@@ -215,6 +217,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
+  /// Banner editorial superior con tipografía de marca de agua y acceso rápido a Drops.
   Widget _buildHeroBanner(LocaleProvider loc) {
     return Container(
       height: 190,

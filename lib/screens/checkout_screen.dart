@@ -8,6 +8,7 @@ import '../providers/locale_provider.dart';
 import '../services/order_service.dart';
 import '../theme/app_theme.dart';
 
+/// Pantalla de cierre de compra: captura envío y método de pago, crea la orden y descuenta stock.
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
 
@@ -40,6 +41,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     super.dispose();
   }
 
+  /// Procesa la compra atómica en Firestore, vacía el carrito y muestra el folio generado.
   Future<void> _confirmOrder() async {
     if (!_formKey.currentState!.validate()) return;
 

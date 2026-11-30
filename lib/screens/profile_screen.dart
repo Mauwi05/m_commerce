@@ -9,9 +9,11 @@ import '../widgets/logout_button.dart';
 import 'add_product_screen.dart';
 import 'edit_profile_screen.dart';
 
+/// Pantalla de perfil donde el usuario edita sus datos, activa su tienda y gestiona publicaciones.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
+  /// Abre un diálogo para pedir el nombre de la tienda y activar el Modo Vendedor.
   void _showActivateSellerDialog(BuildContext context) {
     final storeController = TextEditingController();
 

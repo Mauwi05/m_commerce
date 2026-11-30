@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 
+/// Pantalla de autenticación que alterna dinámicamente entre Iniciar Sesión y Registro.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -17,8 +18,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  bool _isLogin = true;
-  bool _obscurePassword = true;
+  bool _isLogin = true; // true = modo Iniciar Sesión, false = modo Crear Cuenta
+  bool _obscurePassword = true; // Controla si la contraseña se muestra u oculta
 
   @override
   void dispose() {
@@ -28,6 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  /// Valida los campos del formulario y ejecuta login o registro con correo.
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -57,6 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Inicia el flujo de autenticación con cuenta de Google (Web o Móvil).
   Future<void> _handleGoogleSignIn() async {
     final authProvider = context.read<AuthProvider>();
     final success = await authProvider.signInWithGoogle();

@@ -15,10 +15,10 @@ Provee el cascarón principal de la app con barra de navegación flotante estilo
   - Mantiene 4 pestañas vivas con `IndexedStack`: Explorar (`ExploreScreen`), Exclusivos/Drops (`_PlaceholderTab` con `AppBar` y `LogoutButton`), Diseñar/Lab IA (`_PlaceholderTab` con `AppBar` y `LogoutButton`) y Perfil (`ProfileScreen`).
   - Superpone la barra flotante con `GlassContainer` y animaciones suaves (`AnimatedContainer`) en el ítem activo.
 - **`ExploreScreen`**:
-  - `AppBar` con botón `ES`/`EN`, ícono de carrito y `LogoutButton`.
+  - `AppBar` con botón `ES`/`EN`, ícono de carrito con `Badge` contador en vivo desde `CartProvider` (que abre `CartScreen`) y `LogoutButton`.
   - Se suscribe a `ProductService.getProductsStream()` mediante `StreamBuilder<List<ProductModel>>`.
   - Filtra por categoría (`todo`, `ropa`, `joyeria`, `accesorios`) en memoria para evitar errores de índices compuestos en Firestore.
-  - Muestra un Hero Banner con botón directo a la pestaña de Drops (`onGoToDrops`) y una cuadrícula `SliverGrid` con `ProductCard`.
+  - Muestra un Hero Banner con botón directo a la pestaña de Drops (`onGoToDrops`) y una cuadrícula `SliverGrid` con `ProductCard` que al tocarse navega a `ProductDetailScreen`.
 
 ## Comandos utilizados
 ```bash

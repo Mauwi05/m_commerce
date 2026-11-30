@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Paleta de colores centralizada de la aplicación.
 class AppColors {
+  // Colores base minimalistas
   static const Color background = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFF3F4F6);
   static const Color primary = Color(0xFF111111);
@@ -9,18 +11,20 @@ class AppColors {
   static const Color textSecondary = Color(0xFF6B7280);
   static const Color border = Color(0xFFE5E7EB);
 
-  // Acentos funcionales
+  // Acentos funcionales para lanzamientos exclusivos (Drops) y Estudio IA
   static const Color dropAccent = Color(0xFFFF4D1C);
   static const Color aiAccent = Color(0xFF6366F1);
 
-  // Gris platinado
+  // Tonos del acabado Gris Platinado para tarjetas con relieve sutil
   static const Color platinumLight = Color(0xFFF0F2F5);
   static const Color platinum = Color(0xFFE2E6EC);
   static const Color platinumBorder = Color(0xFFD0D6DF);
   static const Color cardShadow = Color(0x14111827);
 }
 
+/// Configura estilos reutilizables, tipografía editorial y el ThemeData global.
 class AppTheme {
+  /// Decoración reutilizable con degradado gris platinado, borde fino y sombra suave.
   static BoxDecoration platinumCardDecoration({
     double radius = 22,
     bool elevated = true,
@@ -51,6 +55,7 @@ class AppTheme {
     );
   }
 
+  /// Estilo condensado en mayúsculas (Bebas Neue) para banners y títulos destacados.
   static TextStyle editorialTitle({
     double fontSize = 36,
     Color color = AppColors.textPrimary,
@@ -63,7 +68,9 @@ class AppTheme {
     );
   }
 
+  /// Tema visual claro global basado en Material 3 y tipografía Plus Jakarta Sans.
   static ThemeData get lightTheme {
+    // Se extraen los estilos de google_fonts v9 y se pasan al TextTheme de Flutter Material.
     final gfTextTheme = GoogleFonts.plusJakartaSansTextTheme();
     final baseTextTheme = TextTheme(
       displayLarge: gfTextTheme.displayLarge,

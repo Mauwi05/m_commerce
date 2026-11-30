@@ -6,6 +6,7 @@ import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/cloudinary_service.dart';
 
+/// Provider global que gestiona la sesión activa, la edición de perfil y el Modo Vendedor.
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
   final CloudinaryService _cloudinaryService = CloudinaryService();
@@ -25,7 +26,7 @@ class AuthProvider extends ChangeNotifier {
     _checkCurrentSession();
   }
 
-  // Revisa si ya había una sesión guardada al abrir la app
+  /// Verifica al arrancar la app si ya existía una sesión abierta en Firebase.
   Future<void> _checkCurrentSession() async {
     final currentUser = _authService.currentUser;
     if (currentUser != null) {
@@ -35,11 +36,13 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Limpia cualquier mensaje de error previo en la interfaz.
   void clearError() {
     _errorMessage = null;
     notifyListeners();
   }
 
+  /// Inicia sesión con correo y contraseña.
   Future<bool> signInWithEmail(String email, String password) async {
     return _runAuthAction(() async {
       _user = await _authService.signInWithEmail(
@@ -49,6 +52,7 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
+  /// Registra una cuenta nueva con correo y contraseña.
   Future<bool> registerWithEmail(
     String name,
     String email,
@@ -63,12 +67,14 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
+  /// Inicia sesión con Google (Web o Móvil).
   Future<bool> signInWithGoogle() async {
     return _runAuthAction(() async {
       _user = await _authService.signInWithGoogle();
     });
   }
 
+  /// Activa el rol de vendedor en Firestore y refresca el usuario en memoria.
   Future<bool> activateSellerMode(String storeName) async {
     if (_user == null) return false;
     return _runAuthAction(() async {
@@ -80,6 +86,7 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
+  /// Sube el nuevo avatar a Cloudinary (si se eligió uno) y actualiza los datos del perfil.
   Future<bool> updateProfile({
     required String name,
     XFile? newPhoto,
@@ -113,6 +120,7 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
+  /// Cierra sesión asegurando en `finally` que `_user` quede en `null` para regresar al Login.
   Future<void> signOut() async {
     _isLoading = true;
     _errorMessage = null;
@@ -129,6 +137,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Envuelve acciones asíncronas manejando el estado de carga y errores de Firebase.
   Future<bool> _runAuthAction(Future<void> Function() action) async {
     _isLoading = true;
     _errorMessage = null;
@@ -149,6 +158,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Traduce los códigos técnicos de Firebase Auth a mensajes legibles para el usuario.
   String _mapFirebaseError(String code) {
     switch (code) {
       case 'user-not-found':

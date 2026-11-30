@@ -1,18 +1,19 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/product_model.dart';
 
+/// Servicio que administra la colección `products` en Cloud Firestore en tiempo real.
 class ProductService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   CollectionReference<Map<String, dynamic>> get _productsRef =>
       _firestore.collection('products');
 
-  // Publicar un producto nuevo
+  /// Publica un nuevo producto en Firestore.
   Future<void> createProduct(ProductModel product) async {
     await _productsRef.add(product.toMap());
   }
 
-  // Stream de todo el catálogo en tiempo real (ordenado por más reciente)
+  /// Devuelve un Stream en tiempo real del catálogo ordenado del más reciente al más antiguo.
   Stream<List<ProductModel>> getProductsStream({String? category}) {
     Query<Map<String, dynamic>> query = _productsRef.orderBy(
       'createdAt',
@@ -30,7 +31,7 @@ class ProductService {
     });
   }
 
-  // Stream solo de Drops activos
+  /// Devuelve en tiempo real únicamente los productos marcados como Drop (Edición Limitada).
   Stream<List<ProductModel>> getDropsStream() {
     return _productsRef
         .where('isDrop', isEqualTo: true)
@@ -42,7 +43,7 @@ class ProductService {
     });
   }
 
-  // Stream de los productos publicados por un vendedor específico
+  /// Devuelve en tiempo real las publicaciones creadas por un vendedor específico.
   Stream<List<ProductModel>> getSellerProductsStream(String sellerId) {
     return _productsRef
         .where('sellerId', isEqualTo: sellerId)
@@ -54,7 +55,7 @@ class ProductService {
     });
   }
 
-  // Eliminar producto
+  /// Elimina un producto por su ID de documento en Firestore.
   Future<void> deleteProduct(String productId) async {
     await _productsRef.doc(productId).delete();
   }

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+/// Modelo de pedido confirmado almacenado en la colección `orders` de Firestore.
 class OrderModel {
   final String id;
   final String buyerId;
@@ -7,10 +8,10 @@ class OrderModel {
   final String buyerEmail;
   final String shippingAddress;
   final String phone;
-  final String paymentMethod;
-  final List<Map<String, dynamic>> items;
+  final String paymentMethod; // 'card', 'transfer' o 'cash'
+  final List<Map<String, dynamic>> items; // Lista de productos comprados en este pedido
   final double total;
-  final String status;
+  final String status; // Estado actual del pedido (por defecto 'confirmed')
   final DateTime createdAt;
 
   OrderModel({
@@ -27,6 +28,7 @@ class OrderModel {
     required this.createdAt,
   });
 
+  /// Convierte el pedido a mapa para guardarlo en Firestore.
   Map<String, dynamic> toMap() {
     return {
       'buyerId': buyerId,
@@ -42,6 +44,7 @@ class OrderModel {
     };
   }
 
+  /// Reconstruye un `OrderModel` a partir de un documento de Firestore.
   factory OrderModel.fromMap(String id, Map<String, dynamic> map) {
     return OrderModel(
       id: id,

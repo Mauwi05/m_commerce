@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
 
+/// Provider global de internacionalización que permite alternar en vivo entre Español (ES) e Inglés (EN).
 class LocaleProvider extends ChangeNotifier {
   bool _isEnglish = false;
 
   bool get isEnglish => _isEnglish;
   String get languageCode => _isEnglish ? 'EN' : 'ES';
 
+  /// Alterna el idioma actual y redibuja todas las pantallas suscritas.
   void toggleLanguage() {
     _isEnglish = !_isEnglish;
     notifyListeners();
   }
 
+  /// Devuelve el texto traducido según la llave solicitada (o la misma llave si no existe).
   String t(String key) {
     return _isEnglish ? (_en[key] ?? key) : (_es[key] ?? key);
   }
 
+  /// Diccionario en Español.
   static const Map<String, String> _es = {
     'nav_explore': 'Explorar',
     'nav_drops': 'Exclusivos',
@@ -36,7 +40,8 @@ class LocaleProvider extends ChangeNotifier {
         'Activa tu Modo Vendedor en Perfil para publicar tu primer artículo.',
     'cart_soon': 'El carrito se habilitará en el siguiente bloque',
     'drops_title': 'LANZAMIENTOS EXCLUSIVOS',
-    'drops_subtitle': 'Aquí verás los productos de edición limitada con cuenta regresiva en vivo.',
+    'drops_subtitle':
+        'Aquí verás los productos de edición limitada con cuenta regresiva en vivo.',
     'lab_title': 'ESTUDIO DE DISEÑO IA',
     'lab_subtitle':
         'Crea y previsualiza tus propios estampados en tiempo real.',
@@ -45,7 +50,8 @@ class LocaleProvider extends ChangeNotifier {
     'buyer': 'Comprador',
     'store_prefix': 'Tienda',
     'seller_prompt_title': '¿Tienes algo que vender?',
-    'seller_prompt_subtitle': 'Activa tu perfil de vendedor gratis y publica artículos de cualquier categoría en tiempo real.',
+    'seller_prompt_subtitle':
+        'Activa tu perfil de vendedor gratis y publica artículos de cualquier categoría en tiempo real.',
     'activate_seller': 'Activar Modo Vendedor',
     'publish_product': 'Publicar Nuevo Producto',
     'my_listings': 'Mis Publicaciones',
@@ -95,8 +101,24 @@ class LocaleProvider extends ChangeNotifier {
     'order_success_message': 'Tu compra fue registrada correctamente.',
     'order_id_label': 'Folio',
     'back_to_store': 'Volver a la tienda',
+    'drops_empty_title': 'No hay lanzamientos activos',
+    'drops_empty_subtitle':
+        'Cuando un vendedor publique un producto en modo Exclusivo aparecerá aquí.',
+    'drop_ended': 'FINALIZADO',
+    'ends_in': 'Termina en',
+    'lab_prompt_hint': 'Describe tu estampado (ej. dragón cyberpunk neón)...',
+    'lab_generate_ai': 'Generar con IA',
+    'lab_upload_own': 'Subir imagen',
+    'lab_garment_color': 'Color de prenda',
+    'lab_print_size': 'Tamaño del estampado',
+    'lab_drag_hint': 'Arrastra el diseño para acomodarlo',
+    'lab_add_custom': 'Agregar diseño al carrito',
+    'lab_custom_title': 'Prenda Personalizada IA',
+    'lab_prompt_required': 'Escribe una idea para generar el diseño',
+    'lab_design_required': 'Genera o sube un diseño antes de agregarlo',
   };
 
+  /// Diccionario en Inglés.
   static const Map<String, String> _en = {
     'nav_explore': 'Explore',
     'nav_drops': 'Exclusive',
@@ -127,7 +149,8 @@ class LocaleProvider extends ChangeNotifier {
     'buyer': 'Buyer',
     'store_prefix': 'Store',
     'seller_prompt_title': 'Have something to sell?',
-    'seller_prompt_subtitle': 'Activate your seller profile for free and list items from any category in real time.',
+    'seller_prompt_subtitle':
+        'Activate your seller profile for free and list items from any category in real time.',
     'activate_seller': 'Activate Seller Mode',
     'publish_product': 'Publish New Product',
     'my_listings': 'My Listings',
@@ -176,5 +199,20 @@ class LocaleProvider extends ChangeNotifier {
     'order_success_message': 'Your purchase has been registered successfully.',
     'order_id_label': 'Order ID',
     'back_to_store': 'Back to store',
+    'drops_empty_title': 'No active releases',
+    'drops_empty_subtitle':
+        'When a seller publishes an item in Exclusive mode, it will show up here.',
+    'drop_ended': 'ENDED',
+    'ends_in': 'Ends in',
+    'lab_prompt_hint': 'Describe your print (e.g. neon cyberpunk dragon)...',
+    'lab_generate_ai': 'Generate with AI',
+    'lab_upload_own': 'Upload image',
+    'lab_garment_color': 'Garment color',
+    'lab_print_size': 'Print size',
+    'lab_drag_hint': 'Drag the design to position it',
+    'lab_add_custom': 'Add custom piece to cart',
+    'lab_custom_title': 'AI Custom Apparel',
+    'lab_prompt_required': 'Enter a prompt to generate your design',
+    'lab_design_required': 'Generate or upload a design first',
   };
 }

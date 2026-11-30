@@ -1,19 +1,20 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+/// Modelo de producto almacenado en la colección `products` de Cloud Firestore.
 class ProductModel {
-  final String id;
-  final String sellerId;
-  final String storeName;
+  final String id; // ID del documento generado por Firestore
+  final String sellerId; // UID del vendedor dueño del artículo
+  final String storeName; // Nombre de la tienda que lo vende
   final String title;
   final String description;
   final double price;
   final String category; // 'ropa', 'joyeria', 'accesorios'
-  final String imageUrl;
-  final int stock;
-  final List<String> sizes;
-  final bool isDrop;
-  final DateTime? dropEndTime;
-  final bool isCustomizable;
+  final String imageUrl; // URL pública alojada en Cloudinary
+  final int stock; // Unidades disponibles para compra
+  final List<String> sizes; // Tallas disponibles (ej. S, M, L, XL, Oversize)
+  final bool isDrop; // Si pertenece a un lanzamiento de edición limitada
+  final DateTime? dropEndTime; // Fecha/hora límite del Drop
+  final bool isCustomizable; // Si permite estampar diseños en el Custom Lab IA
   final DateTime createdAt;
 
   ProductModel({
@@ -33,6 +34,7 @@ class ProductModel {
     required this.createdAt,
   });
 
+  /// Convierte el producto en un mapa listo para guardarse en Firestore.
   Map<String, dynamic> toMap() {
     return {
       'sellerId': sellerId,
@@ -52,6 +54,7 @@ class ProductModel {
     };
   }
 
+  /// Crea una instancia de `ProductModel` desde los datos de un documento de Firestore.
   factory ProductModel.fromMap(String id, Map<String, dynamic> map) {
     return ProductModel(
       id: id,

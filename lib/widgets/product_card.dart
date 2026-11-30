@@ -7,6 +7,8 @@ import '../providers/locale_provider.dart';
 import '../theme/app_theme.dart';
 import 'glass_container.dart';
 
+/// Tarjeta de producto en formato vertical con acabado Gris Platinado.
+/// Muestra foto en caché, insignia de Drop (si aplica), título, tienda y cápsula de precio.
 class ProductCard extends StatelessWidget {
   final ProductModel product;
   final VoidCallback onTap;

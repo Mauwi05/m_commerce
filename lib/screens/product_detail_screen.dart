@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/glass_container.dart';
 import 'cart_screen.dart';
 
+/// Pantalla de detalle del artículo con selección de talla, indicador de stock y compra rápida.
 class ProductDetailScreen extends StatefulWidget {
   final ProductModel product;
 
@@ -29,6 +30,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
+  /// Verifica talla y disponibilidad antes de insertar el producto en CartProvider.
   void _handleAddToCart() {
     final loc = context.read<LocaleProvider>();
     final cart = context.read<CartProvider>();

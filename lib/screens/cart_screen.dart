@@ -7,6 +7,7 @@ import '../providers/locale_provider.dart';
 import '../theme/app_theme.dart';
 import 'checkout_screen.dart';
 
+/// Pantalla del carrito con ajuste de cantidades (- / +), validación de stock y subtotal en vivo.
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
 

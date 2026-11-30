@@ -5,18 +5,19 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/user_model.dart';
 
+/// Servicio encargado de hablar directamente con Firebase Auth, Google Sign-In y la colección `users`.
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   bool _isGoogleSignInInitialized = false;
 
-  // Escucha en tiempo real si hay una sesión activa
+  /// Escucha en tiempo real cambios en la sesión de Firebase Auth.
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
-  // Usuario actual de Firebase Auth
+  /// Devuelve el usuario autenticado actualmente en Firebase Auth (o `null`).
   User? get currentUser => _auth.currentUser;
 
-  // Inicializa GoogleSignIn una sola vez (requerido en v7.x)
+  /// Inicializa el cliente nativo de Google Sign-In una sola vez (requerido en google_sign_in v7.x).
   Future<void> _ensureGoogleSignInInitialized() async {
     if (!_isGoogleSignInInitialized) {
       await GoogleSignIn.instance.initialize();
@@ -24,7 +25,7 @@ class AuthService {
     }
   }
 
-  // 1. Registro con Correo y Contraseña
+  /// 1. Registra un usuario nuevo con correo y contraseña y crea su perfil en Firestore.
   Future<UserModel?> registerWithEmail({
     required String name,
     required String email,
@@ -54,7 +55,7 @@ class AuthService {
     return newUser;
   }
 
-  // 2. Inicio de Sesión con Correo y Contraseña
+  /// 2. Inicia sesión con correo y contraseña y recupera su información desde Firestore.
   Future<UserModel?> signInWithEmail({
     required String email,
     required String password,
@@ -70,11 +71,12 @@ class AuthService {
     return await getUserData(user.uid);
   }
 
-  // 3. Inicio de Sesión con Google (Web + Móvil, compatible con v7.x)
+  /// 3. Inicia sesión con Google tanto en Web (Popup) como en Android/iOS.
   Future<UserModel?> signInWithGoogle() async {
     UserCredential credential;
 
     if (kIsWeb) {
+      // En Web fuerza el selector de cuentas para no reutilizar la cuenta previa sin preguntar.
       final GoogleAuthProvider googleProvider = GoogleAuthProvider();
       googleProvider.setCustomParameters({'prompt': 'select_account'});
       credential = await _auth.signInWithPopup(googleProvider);
@@ -85,14 +87,14 @@ class AuthService {
       try {
         googleUser = await GoogleSignIn.instance.authenticate();
       } on GoogleSignInException catch (e) {
-        // Si el usuario cierra la ventana sin elegir cuenta
+        // Si el usuario cierra la ventana de selección sin elegir cuenta, cancela limpiamente.
         if (e.code == GoogleSignInExceptionCode.canceled) {
           return null;
         }
         rethrow;
       }
 
-      // En v7.x authentication es síncrono y Firebase solo necesita el idToken
+      // Obtiene el idToken de Google para autenticar la credencial en Firebase.
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
 
       final OAuthCredential oauthCredential = GoogleAuthProvider.credential(
@@ -105,7 +107,7 @@ class AuthService {
     final User? user = credential.user;
     if (user == null) return null;
 
-    // Verificar si ya existe en Firestore; si es nuevo, guardarlo
+    // Si el usuario ya existe en Firestore, devuelve sus datos; si es su primera vez, crea el documento.
     final docRef = _firestore.collection('users').doc(user.uid);
     final docSnap = await docRef.get();
 
@@ -125,7 +127,7 @@ class AuthService {
     }
   }
 
-  // 4. Obtener datos completos del usuario desde Firestore
+  /// 4. Consulta los datos completos del usuario desde la colección `users`.
   Future<UserModel?> getUserData(String uid) async {
     final doc = await _firestore.collection('users').doc(uid).get();
     if (doc.exists && doc.data() != null) {
@@ -134,7 +136,7 @@ class AuthService {
     return null;
   }
 
-  // 5. Activar modo vendedor (Multi-Vendedor)
+  /// 5. Convierte una cuenta de comprador en vendedor asignándole el nombre de su tienda.
   Future<void> activateSellerMode({
     required String uid,
     required String storeName,
@@ -145,6 +147,7 @@ class AuthService {
     });
   }
 
+  /// 6. Actualiza los campos editables del perfil tanto en Firestore como en Firebase Auth.
   Future<void> updateUserProfile({
     required String uid,
     required String name,
@@ -171,6 +174,7 @@ class AuthService {
 
     await _firestore.collection('users').doc(uid).update(updates);
 
+    // Sincroniza también los metadatos básicos del usuario en Firebase Auth.
     final user = _auth.currentUser;
     if (user != null) {
       await user.updateDisplayName(name.trim());
@@ -180,7 +184,7 @@ class AuthService {
     }
   }
 
-  // 6. Cerrar Sesión
+  /// 7. Cierra la sesión actual en Firebase y revoca la caché de Google en dispositivos móviles.
   Future<void> signOut() async {
     if (!kIsWeb) {
       try {

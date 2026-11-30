@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 import '../providers/locale_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass_container.dart';
-import '../widgets/logout_button.dart';
+import 'custom_lab_screen.dart';
+import 'drops_screen.dart';
 import 'explore_screen.dart';
 import 'profile_screen.dart';
 
+/// Contenedor principal con navegación por pestañas y barra inferior flotante tipo cristal.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -25,21 +27,14 @@ class _HomeScreenState extends State<HomeScreen> {
       ExploreScreen(
         onGoToDrops: () => setState(() => _currentIndex = 1),
       ),
-      _PlaceholderTab(
-        icon: Icons.bolt_rounded,
-        title: loc.t('drops_title'),
-        subtitle: loc.t('drops_subtitle'),
-      ),
-      _PlaceholderTab(
-        icon: Icons.auto_awesome_rounded,
-        title: loc.t('lab_title'),
-        subtitle: loc.t('lab_subtitle'),
-      ),
+      const DropsScreen(),
+      const CustomLabScreen(),
       const ProfileScreen(),
     ];
 
     return Scaffold(
       extendBody: true,
+      // IndexedStack conserva el scroll y estado de las 4 pestañas al cambiar entre ellas.
       body: Stack(
         children: [
           IndexedStack(
@@ -75,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Construye cada botón de la barra flotante expandiendo su texto cuando está activo.
   Widget _navItem(IconData icon, String label, int index) {
     final isSelected = _currentIndex == index;
     return GestureDetector(
@@ -110,46 +106,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  const _PlaceholderTab({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('M-COMMERCE'),
-        actions: const [
-          LogoutButton(),
-          SizedBox(width: 8),
-        ],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 52, color: AppColors.primary),
-              const SizedBox(height: 16),
-              Text(title, style: AppTheme.editorialTitle(fontSize: 34)),
-              const SizedBox(height: 8),
-              Text(subtitle, textAlign: TextAlign.center),
-            ],
-          ),
         ),
       ),
     );
