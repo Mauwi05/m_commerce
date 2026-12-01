@@ -137,6 +137,25 @@ class LocaleProvider extends ChangeNotifier {
     'no_orders': 'Aún no has realizado ninguna compra.',
     'order_confirmed': 'Confirmado',
     'items_count': 'artículos',
+    'pay_paypal': 'PayPal (Sandbox)',
+    'saved_cards': 'Tus tarjetas guardadas',
+    'add_card': 'Agregar tarjeta',
+    'card_holder': 'Nombre del titular',
+    'card_number': 'Número de tarjeta (16 dígitos)',
+    'card_expiry': 'Vigencia (MM/AA)',
+    'card_cvv': 'CVV',
+    'save_card': 'Guardar tarjeta',
+    'select_card_required': 'Agrega o selecciona una tarjeta para continuar',
+    'paypal_dialog_title': 'Autorizar pago en PayPal',
+    'paypal_dialog_body':
+        'Se abrió la ventana segura de PayPal. Inicia sesión con tu cuenta Sandbox, aprueba el cobro y luego presiona "Verificar pago".',
+    'paypal_reopen': 'Abrir PayPal de nuevo',
+    'paypal_verify_btn': 'Verificar pago',
+    'paypal_not_completed':
+        'El pago en PayPal aún no ha sido aprobado. Intenta de nuevo.',
+    'status_paid': 'Pagado',
+    'status_pending': 'Pago pendiente',
+    'tx_id_label': 'Transacción',
   };
 
   /// Diccionario en Inglés.
@@ -256,5 +275,24 @@ class LocaleProvider extends ChangeNotifier {
     'no_orders': 'You have not placed any orders yet.',
     'order_confirmed': 'Confirmed',
     'items_count': 'items',
+    'pay_paypal': 'PayPal (Sandbox)',
+    'saved_cards': 'Your saved cards',
+    'add_card': 'Add card',
+    'card_holder': 'Cardholder name',
+    'card_number': 'Card number (16 digits)',
+    'card_expiry': 'Expiry (MM/YY)',
+    'card_cvv': 'CVV',
+    'save_card': 'Save card',
+    'select_card_required': 'Add or select a card to continue',
+    'paypal_dialog_title': 'Authorize PayPal payment',
+    'paypal_dialog_body':
+        'The secure PayPal window has opened. Log in with your Sandbox account, approve the payment, then tap "Verify payment".',
+    'paypal_reopen': 'Reopen PayPal',
+    'paypal_verify_btn': 'Verify payment',
+    'paypal_not_completed':
+        'PayPal payment has not been approved yet. Please try again.',
+    'status_paid': 'Paid',
+    'status_pending': 'Pending payment',
+    'tx_id_label': 'Transaction',
   };
 }

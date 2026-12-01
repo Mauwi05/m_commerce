@@ -8,10 +8,13 @@ class OrderModel {
   final String buyerEmail;
   final String shippingAddress;
   final String phone;
-  final String paymentMethod; // 'card', 'transfer' o 'cash'
-  final List<Map<String, dynamic>> items; // Lista de productos comprados en este pedido
+  final String paymentMethod; // 'paypal', 'card', 'transfer', 'cash'
+  final String paymentStatus; // 'paid', 'pending', 'failed'
+  final String? transactionId;
+  final String? paymentDetails; // Ej. 'PayPal Sandbox' o 'Visa •••• 4242'
+  final List<Map<String, dynamic>> items;
   final double total;
-  final String status; // Estado actual del pedido (por defecto 'confirmed')
+  final String status;
   final DateTime createdAt;
 
   OrderModel({
@@ -22,6 +25,9 @@ class OrderModel {
     required this.shippingAddress,
     required this.phone,
     required this.paymentMethod,
+    this.paymentStatus = 'pending',
+    this.transactionId,
+    this.paymentDetails,
     required this.items,
     required this.total,
     this.status = 'confirmed',
@@ -37,6 +43,9 @@ class OrderModel {
       'shippingAddress': shippingAddress,
       'phone': phone,
       'paymentMethod': paymentMethod,
+      'paymentStatus': paymentStatus,
+      'transactionId': transactionId,
+      'paymentDetails': paymentDetails,
       'items': items,
       'total': total,
       'status': status,
@@ -54,6 +63,9 @@ class OrderModel {
       shippingAddress: map['shippingAddress'] ?? '',
       phone: map['phone'] ?? '',
       paymentMethod: map['paymentMethod'] ?? 'card',
+      paymentStatus: map['paymentStatus'] ?? 'pending',
+      transactionId: map['transactionId'],
+      paymentDetails: map['paymentDetails'],
       items: List<Map<String, dynamic>>.from(map['items'] ?? []),
       total: (map['total'] ?? 0).toDouble(),
       status: map['status'] ?? 'confirmed',

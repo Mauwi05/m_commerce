@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pago cancelado · M-Commerce</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      padding: 20px;
+      color: #18181b;
+    }
+    .card {
+      max-width: 420px;
+      width: 100%;
+      padding: 36px 28px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #f0f2f5, #e2e6ec);
+      border: 1px solid #d0d6df;
+      box-shadow: 0 12px 30px rgba(17, 24, 39, 0.08);
+      text-align: center;
+    }
+    .badge {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.14);
+      color: #dc2626;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 700;
+    }
+    h1 { font-size: 22px; font-weight: 800; margin-bottom: 10px; }
+    p { font-size: 14px; line-height: 1.5; color: #52525b; margin-bottom: 24px; }
+    .btn {
+      display: inline-block;
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: #18181b;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">✕</div>
+    <h1>Pago cancelado</h1>
+    <p>No se realizó ningún cargo. Puedes cerrar esta pestaña y elegir otro método de pago en <strong>M-Commerce</strong>.</p>
+    <button class="btn" onclick="window.close()">Cerrar esta pestaña</button>
+  </div>
+</body>
+</html>

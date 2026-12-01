@@ -1,14 +1,19 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/order_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/locale_provider.dart';
 import '../services/order_service.dart';
+import '../services/paypal_service.dart';
 import '../theme/app_theme.dart';
 
-/// Pantalla de cierre de compra: captura envío y método de pago, crea la orden y descuenta stock.
+/// Pantalla de cierre de compra con soporte para PayPal Sandbox, tarjetas guardadas
+/// de forma segura en Firestore, transferencia y pago contra entrega.
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
 
@@ -19,12 +24,18 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final _formKey = GlobalKey<FormState>();
   final _orderService = OrderService();
+  final _paypalService = PayPalService();
+  final _firestore = FirebaseFirestore.instance;
 
   late final TextEditingController _addressController;
   late final TextEditingController _phoneController;
 
-  String _paymentMethod = 'card';
+  String _paymentMethod = 'paypal';
   bool _isProcessing = false;
+
+  List<Map<String, dynamic>> _savedCards = [];
+  String? _selectedCardId;
+  bool _loadingCards = true;
 
   @override
   void initState() {
@@ -32,6 +43,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final user = context.read<AuthProvider>().user;
     _addressController = TextEditingController(text: user?.address ?? '');
     _phoneController = TextEditingController(text: user?.phone ?? '');
+    _loadSavedCards();
   }
 
   @override
@@ -41,7 +53,185 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     super.dispose();
   }
 
-  /// Procesa la compra atómica en Firestore, vacía el carrito y muestra el folio generado.
+  /// Carga las tarjetas tokenizadas/enmascaradas del usuario desde `users/{uid}/cards`.
+  Future<void> _loadSavedCards() async {
+    final uid = context.read<AuthProvider>().user?.uid;
+    if (uid == null) {
+      if (mounted) setState(() => _loadingCards = false);
+      return;
+    }
+
+    try {
+      final snap = await _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('cards')
+          .get();
+
+      final cards = snap.docs.map((doc) {
+        final data = doc.data();
+        return {'id': doc.id, ...data};
+      }).toList();
+
+      if (mounted) {
+        setState(() {
+          _savedCards = cards;
+          if (cards.isNotEmpty && _selectedCardId == null) {
+            _selectedCardId = cards.first['id'] as String;
+          }
+          _loadingCards = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingCards = false);
+    }
+  }
+
+  /// Identifica la red de la tarjeta según su primer dígito (BIN).
+  String _detectCardBrand(String number) {
+    if (number.startsWith('4')) return 'Visa';
+    if (number.startsWith('5') || number.startsWith('2')) return 'Mastercard';
+    if (number.startsWith('3')) return 'Amex';
+    return 'Tarjeta';
+  }
+
+  /// Abre un panel inferior para registrar una tarjeta guardando únicamente metadatos no sensibles.
+  Future<void> _showAddCardSheet() async {
+    final loc = context.read<LocaleProvider>();
+    final uid = context.read<AuthProvider>().user?.uid;
+    if (uid == null) return;
+
+    final cardFormKey = GlobalKey<FormState>();
+    final holderCtrl = TextEditingController();
+    final numberCtrl = TextEditingController();
+    final expiryCtrl = TextEditingController();
+    final cvvCtrl = TextEditingController();
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: Form(
+          key: cardFormKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                loc.t('add_card'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: holderCtrl,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  hintText: loc.t('card_holder'),
+                  prefixIcon: const Icon(Icons.person_outline),
+                ),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Requerido' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: numberCtrl,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(16),
+                ],
+                decoration: InputDecoration(
+                  hintText: loc.t('card_number'),
+                  prefixIcon: const Icon(Icons.credit_card),
+                ),
+                validator: (v) =>
+                    v == null || v.length < 15 ? 'Ingresa 16 dígitos' : null,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: expiryCtrl,
+                      keyboardType: TextInputType.datetime,
+                      inputFormatters: [LengthLimitingTextInputFormatter(5)],
+                      decoration: InputDecoration(
+                        hintText: loc.t('card_expiry'),
+                      ),
+                      validator: (v) {
+                        if (v == null || !RegExp(r'^\d{2}/\d{2}$').hasMatch(v)) {
+                          return 'Ej. 08/28';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: cvvCtrl,
+                      keyboardType: TextInputType.number,
+                      obscureText: true,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(4),
+                      ],
+                      decoration: InputDecoration(
+                        hintText: loc.t('card_cvv'),
+                      ),
+                      validator: (v) =>
+                          v == null || v.length < 3 ? '3-4 dígitos' : null,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: () async {
+                  if (!cardFormKey.currentState!.validate()) return;
+
+                  final digits = numberCtrl.text.trim();
+                  final brand = _detectCardBrand(digits);
+                  final last4 = digits.substring(digits.length - 4);
+
+                  // Solo guardamos metadatos seguros (nunca número completo ni CVV)
+                  final docRef = await _firestore
+                      .collection('users')
+                      .doc(uid)
+                      .collection('cards')
+                      .add({
+                    'brand': brand,
+                    'last4': last4,
+                    'expiry': expiryCtrl.text.trim(),
+                    'holderName': holderCtrl.text.trim(),
+                    'createdAt': FieldValue.serverTimestamp(),
+                  });
+
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (!mounted) return;
+                  setState(() => _selectedCardId = docRef.id);
+                  await _loadSavedCards();
+                },
+                child: Text(loc.t('save_card')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Ejecuta el cobro según el método elegido y registra la orden atómica en Firestore.
   Future<void> _confirmOrder() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -51,9 +241,61 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     if (user == null || cart.isEmpty) return;
 
+    if (_paymentMethod == 'card' && _selectedCardId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(loc.t('select_card_required')),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isProcessing = true);
 
     try {
+      String paymentStatus = 'pending';
+      String? transactionId;
+      String? paymentDetails;
+
+      if (_paymentMethod == 'paypal') {
+        final init = await _paypalService.createOrder(
+          amountMxn: cart.totalAmount,
+        );
+
+        await launchUrl(
+          Uri.parse(init.approveUrl),
+          mode: LaunchMode.externalApplication,
+        );
+
+        if (!mounted) return;
+        setState(() => _isProcessing = false);
+
+        final captureResult = await _showPayPalVerificationDialog(init, loc);
+        if (captureResult == null || !captureResult.isCompleted) {
+          return;
+        }
+
+        setState(() => _isProcessing = true);
+        paymentStatus = 'paid';
+        transactionId = captureResult.transactionId;
+        paymentDetails = 'PayPal Sandbox';
+      } else if (_paymentMethod == 'card') {
+        final selectedCard = _savedCards.firstWhere(
+          (c) => c['id'] == _selectedCardId,
+        );
+        paymentStatus = 'paid';
+        transactionId =
+            'CARD-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
+        paymentDetails = '${selectedCard['brand']} •••• ${selectedCard['last4']}';
+      } else if (_paymentMethod == 'transfer') {
+        paymentStatus = 'pending';
+        paymentDetails = loc.t('pay_transfer');
+      } else {
+        paymentStatus = 'pending';
+        paymentDetails = loc.t('pay_cash');
+      }
+
       final cartItems = List.of(cart.items);
       final order = OrderModel(
         id: '',
@@ -63,6 +305,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         shippingAddress: _addressController.text.trim(),
         phone: _phoneController.text.trim(),
         paymentMethod: _paymentMethod,
+        paymentStatus: paymentStatus,
+        transactionId: transactionId,
+        paymentDetails: paymentDetails,
         items: cartItems.map((item) => item.toOrderItemMap()).toList(),
         total: cart.totalAmount,
         createdAt: DateTime.now(),
@@ -76,71 +321,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       cart.clearCart();
 
       if (!mounted) return;
-
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          title: Column(
-            children: [
-              const Icon(
-                Icons.check_circle_rounded,
-                color: Colors.green,
-                size: 54,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                loc.t('order_success_title'),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                loc.t('order_success_message'),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.platinumLight,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '${loc.t('order_id_label')}: #${orderId.substring(0, 8).toUpperCase()}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                Navigator.of(context).popUntil((route) => route.isFirst);
-              },
-              child: Text(loc.t('back_to_store')),
-            ),
-          ],
-        ),
+      await _showSuccessDialog(
+        orderId: orderId,
+        paymentStatus: paymentStatus,
+        transactionId: transactionId,
+        loc: loc,
       );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al procesar el pedido: $e'),
+            content: Text('Error al procesar el pago: $e'),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -148,6 +339,181 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }
+  }
+
+  /// Diálogo para verificar y capturar en tiempo real la aprobación del cobro en PayPal Sandbox.
+  Future<PayPalCaptureResult?> _showPayPalVerificationDialog(
+    PayPalOrderInit init,
+    LocaleProvider loc,
+  ) async {
+    bool verifying = false;
+
+    return showDialog<PayPalCaptureResult?>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          title: Text(loc.t('paypal_dialog_title')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(loc.t('paypal_dialog_body')),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: () => launchUrl(
+                  Uri.parse(init.approveUrl),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: Text(loc.t('paypal_reopen')),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: verifying ? null : () => Navigator.pop(ctx, null),
+              child: Text(loc.t('cancel')),
+            ),
+            FilledButton(
+              onPressed: verifying
+                  ? null
+                  : () async {
+                      setDialogState(() => verifying = true);
+                      final result =
+                          await _paypalService.captureOrder(init.orderId);
+                      if (!ctx.mounted) return;
+
+                      if (result.isCompleted) {
+                        Navigator.pop(ctx, result);
+                      } else {
+                        setDialogState(() => verifying = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(loc.t('paypal_not_completed')),
+                              backgroundColor: Colors.redAccent,
+                            ),
+                          );
+                        }
+                      }
+                    },
+              child: verifying
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(loc.t('paypal_verify_btn')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Muestra el comprobante final diferenciando pagos liquidados (`paid`) de pendientes (`pending`).
+  Future<void> _showSuccessDialog({
+    required String orderId,
+    required String paymentStatus,
+    required String? transactionId,
+    required LocaleProvider loc,
+  }) async {
+    final isPaid = paymentStatus == 'paid';
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+        title: Column(
+          children: [
+            Icon(
+              isPaid ? Icons.check_circle_rounded : Icons.schedule_rounded,
+              color: isPaid ? Colors.green : Colors.orange,
+              size: 54,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              loc.t('order_success_title'),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              loc.t('order_success_message'),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: (isPaid ? Colors.green : Colors.orange)
+                    .withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                isPaid ? loc.t('status_paid') : loc.t('status_pending'),
+                style: TextStyle(
+                  color: isPaid ? Colors.green : Colors.orange[800],
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.platinumLight,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    '${loc.t('order_id_label')}: #${orderId.substring(0, 8).toUpperCase()}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                  if (transactionId != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '${loc.t('tx_id_label')}: $transactionId',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            },
+            child: Text(loc.t('back_to_store')),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -162,7 +528,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
 
     final paymentOptions = [
-      {'id': 'card', 'label': loc.t('pay_card'), 'icon': Icons.credit_card},
+      {
+        'id': 'paypal',
+        'label': loc.t('pay_paypal'),
+        'icon': Icons.account_balance_wallet_outlined,
+      },
+      {
+        'id': 'card',
+        'label': loc.t('pay_card'),
+        'icon': Icons.credit_card,
+      },
       {
         'id': 'transfer',
         'label': loc.t('pay_transfer'),
@@ -276,7 +651,90 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                 );
               }),
-              const SizedBox(height: 20),
+
+              // Selector y botón de Agregar tarjeta cuando elige "Tarjeta"
+              if (_paymentMethod == 'card') ...[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: AppTheme.platinumCardDecoration(
+                    radius: 18,
+                    elevated: false,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        loc.t('saved_cards'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 10),
+                      if (_loadingCards)
+                        const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(8),
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      else
+                        ..._savedCards.map((card) {
+                          final isCardSelected = _selectedCardId == card['id'];
+                          return GestureDetector(
+                            onTap: () => setState(
+                              () => _selectedCardId = card['id'] as String,
+                            ),
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isCardSelected
+                                      ? AppColors.primary
+                                      : AppColors.platinumBorder,
+                                  width: isCardSelected ? 1.8 : 1,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.credit_card, size: 20),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      '${card['brand']} •••• ${card['last4']}  (${card['expiry']})',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                  if (isCardSelected)
+                                    const Icon(
+                                      Icons.check_circle,
+                                      color: AppColors.primary,
+                                      size: 18,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                      OutlinedButton.icon(
+                        onPressed: _showAddCardSheet,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text(loc.t('add_card')),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+
+              const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: AppTheme.platinumCardDecoration(radius: 20),

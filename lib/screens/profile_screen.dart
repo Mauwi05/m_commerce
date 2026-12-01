@@ -361,6 +361,7 @@ class ProfileScreen extends StatelessWidget {
                       : order.id.toUpperCase();
                   final dateStr =
                       DateFormat('dd/MM/yyyy · HH:mm').format(order.createdAt);
+                  final isPaid = order.paymentStatus == 'paid';
 
                   return Container(
                     margin: const EdgeInsets.only(bottom: 12),
@@ -385,13 +386,18 @@ class ProfileScreen extends StatelessWidget {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.green.withValues(alpha: 0.14),
+                                color: (isPaid ? Colors.green : Colors.orange)
+                                    .withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                loc.t('order_confirmed'),
-                                style: const TextStyle(
-                                  color: Colors.green,
+                                isPaid
+                                    ? loc.t('status_paid')
+                                    : loc.t('status_pending'),
+                                style: TextStyle(
+                                  color: isPaid
+                                      ? Colors.green
+                                      : Colors.orange[800],
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -401,12 +407,24 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '$dateStr · ${order.items.length} ${loc.t('items_count')}',
+                          '$dateStr · ${order.items.length} ${loc.t('items_count')}'
+                          '${order.paymentDetails != null ? ' · ${order.paymentDetails}' : ''}',
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
                         ),
+                        if (order.transactionId != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            '${loc.t('tx_id_label')}: ${order.transactionId}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 10),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
