@@ -9,12 +9,16 @@ import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/locale_provider.dart';
 import '../services/cloudinary_service.dart';
+import '../services/image_cutout_service.dart';
+import '../services/serper_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/glass_container.dart';
 import '../widgets/logout_button.dart';
 import 'cart_screen.dart';
 
-/// Estudio de Diseño IA: permite generar estampados con IA o subir imágenes propias,
-/// acomodarlos sobre una prenda interactiva, capturar el resultado y enviarlo al carrito.
+/// Estudio de Diseño 3D: permite buscar estampados con Serper.dev o subir imágenes propias,
+/// quitarles el fondo automáticamente, aplicar acabado tipo vector/serigrafía y probarlos
+/// sobre un mockup 3D realista (Frente y Espalda) antes de enviarlos al carrito.
 class CustomLabScreen extends StatefulWidget {
   const CustomLabScreen({super.key});
 
@@ -26,24 +30,42 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
   final _promptController = TextEditingController();
   final _picker = ImagePicker();
   final _cloudinaryService = CloudinaryService();
-  final GlobalKey _canvasKey = GlobalKey(); // Llave para capturar el RepaintBoundary como imagen PNG
+  final _serperService = SerperService();
+  final _cutoutService = ImageCutoutService();
+  final GlobalKey _canvasKey = GlobalKey(); // Captura PNG del mockup 3D + estampado
 
-  Color _garmentColor = const Color(0xFF18181B);
+  static const Color _darkShirtColor = Color(0xFF18181B);
+  static const Color _whiteShirtColor = Color(0xFFFFFFFF);
+
+  Color _garmentColor = _darkShirtColor;
+  bool _isBackView = false; // false = Frente, true = Espalda
   String _selectedSize = 'Oversize';
-  double _printScale = 110;
-  Offset _printOffset = Offset.zero;
+  double _printScale = 115;
+  Offset _printOffset = const Offset(0, -10);
 
-  String? _aiImageUrl;
-  Uint8List? _localImageBytes;
-  bool _isGenerating = false;
+  // Controles de recorte de fondo y vectorizado
+  bool _removeBackground = true;
+  bool _vectorEffect = true;
+  double _cutoutTolerance = 46.0;
+
+  List<SerperImageResult> _searchResults = [];
+  SerperImageResult? _selectedResult;
+  int _searchPage = 1; // Página actual de resultados para cargar nuevas opciones sin repetir
+  Uint8List? _rawDesignBytes; // Bytes originales de la imagen elegida
+  Uint8List? _processedPrintBytes; // Bytes ya sin fondo y/o vectorizados
+  bool _isSearching = false;
+  bool _isProcessingDesign = false;
   bool _isSaving = false;
 
+  // Paleta de tonos para el mockup 3D manteniendo sombras y pliegues reales
   final List<Color> _garmentColors = const [
-    Color(0xFF18181B), // Negro
-    Color(0xFFF8FAFC), // Blanco
-    Color(0xFF94A3B8), // Gris Platinado
-    Color(0xFF14532D), // Verde Bosque
-    Color(0xFF1E3A8A), // Azul Marino
+    _darkShirtColor, // Negro Carbón
+    _whiteShirtColor, // Blanco Estudio
+    Color(0xFFB8C0CC), // Gris Platinado
+    Color(0xFF2D6A4F), // Verde Bosque
+    Color(0xFF2B4C7E), // Azul Marino
+    Color(0xFF881337), // Vino Street
+    Color(0xFFD6C7B2), // Arena
   ];
 
   final List<String> _sizes = const ['S', 'M', 'L', 'XL', 'Oversize'];
@@ -54,56 +76,147 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
     super.dispose();
   }
 
-  /// Construye la URL de generación de imagen por IA a partir del prompt escrito por el usuario.
-  void _generateAiDesign() {
-    final loc = context.read<LocaleProvider>();
-    final prompt = _promptController.text.trim();
+  /// Limpia el estampado actual y devuelve la prenda 3D a su estado original en blanco/liso.
+  void _resetDesign() {
+    setState(() {
+      _selectedResult = null;
+      _rawDesignBytes = null;
+      _processedPrintBytes = null;
+      _isProcessingDesign = false;
+      _printScale = 115;
+      _printOffset = const Offset(0, -10);
+    });
+  }
 
-    if (prompt.isEmpty) {
+  /// Selecciona un diseño de Serper, descarga sus píxeles y le aplica recorte de fondo / vectorizado.
+  Future<void> _selectSerperResult(SerperImageResult result) async {
+    setState(() {
+      _selectedResult = result;
+      _printOffset = const Offset(0, -10);
+      _isProcessingDesign = true;
+    });
+
+    try {
+      final rawBytes = await _cutoutService.fetchImageBytes(
+        primaryUrl: result.imageUrl,
+        fallbackUrl: result.thumbnailUrl,
+      );
+      if (!mounted) return;
+      _rawDesignBytes = rawBytes;
+      await _reprocessCurrentDesign();
+    } catch (_) {
+      // Si falla la descarga directa de bytes, usa el renderizado de red de respaldo
+      if (mounted) {
+        setState(() {
+          _rawDesignBytes = null;
+          _processedPrintBytes = null;
+          _isProcessingDesign = false;
+        });
+      }
+    }
+  }
+
+  /// Reprocesa los bytes en memoria cuando cambian los switches de Quitar Fondo, Vector o Sensibilidad.
+  Future<void> _reprocessCurrentDesign() async {
+    final raw = _rawDesignBytes;
+    if (raw == null) return;
+
+    setState(() => _isProcessingDesign = true);
+    try {
+      final processed = await _cutoutService.processDesignBytes(
+        raw,
+        removeBackground: _removeBackground,
+        vectorEffect: _vectorEffect,
+        tolerance: _cutoutTolerance,
+      );
+      if (!mounted) return;
+      setState(() {
+        _processedPrintBytes = processed;
+        _isProcessingDesign = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _processedPrintBytes = raw;
+          _isProcessingDesign = false;
+        });
+      }
+    }
+  }
+
+  /// Busca ideas visuales en Serper.dev. Si `nextPage` es `true`, trae un lote nuevo de opciones.
+  Future<void> _searchDesigns({bool nextPage = false}) async {
+    final loc = context.read<LocaleProvider>();
+    final query = _promptController.text.trim();
+
+    if (query.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(loc.t('lab_prompt_required'))),
       );
       return;
     }
 
-    final encoded = Uri.encodeComponent(
-      '$prompt, streetwear graphic t-shirt print design, centered vector illustration, clean edges',
-    );
-    final seed = DateTime.now().millisecondsSinceEpoch;
+    FocusScope.of(context).unfocus();
+    final targetPage = nextPage ? _searchPage + 1 : 1;
+    setState(() => _isSearching = true);
 
-    setState(() {
-      _localImageBytes = null;
-      _isGenerating = true;
-      _printOffset = Offset.zero;
-      _aiImageUrl =
-          'https://image.pollinations.ai/prompt/$encoded?width=512&height=512&nologo=true&seed=$seed';
-    });
+    try {
+      final results = await _serperService.searchDesigns(
+        query,
+        page: targetPage,
+      );
+      if (!mounted) return;
+
+      setState(() {
+        _searchPage = targetPage;
+        _searchResults = results;
+      });
+
+      if (results.isNotEmpty) {
+        await _selectSerperResult(results.first);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(loc.t('lab_no_results'))),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al buscar diseños: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSearching = false);
+    }
   }
 
-  /// Permite cargar una ilustración o foto propia desde la galería del dispositivo.
+  /// Carga una imagen desde la galería del usuario y le aplica recorte de fondo / vectorizado al instante.
   Future<void> _pickLocalImage() async {
     final file = await _picker.pickImage(
       source: ImageSource.gallery,
-      imageQuality: 85,
+      imageQuality: 90,
     );
     if (file == null) return;
 
     final bytes = await file.readAsBytes();
     setState(() {
-      _aiImageUrl = null;
-      _localImageBytes = bytes;
-      _printOffset = Offset.zero;
-      _isGenerating = false;
+      _selectedResult = null;
+      _rawDesignBytes = bytes;
+      _printOffset = const Offset(0, -10);
     });
+    await _reprocessCurrentDesign();
   }
 
-  /// Captura el lienzo personalizado, sube la vista previa a Cloudinary y agrega la prenda al carrito.
+  /// Captura el mockup 3D completo con el estampado en alta resolución, lo sube a Cloudinary y lo envía al carrito.
   Future<void> _addCustomToCart() async {
     final loc = context.read<LocaleProvider>();
     final cart = context.read<CartProvider>();
     final user = context.read<AuthProvider>().user;
 
-    if (_aiImageUrl == null && _localImageBytes == null) {
+    if (_processedPrintBytes == null && _selectedResult == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(loc.t('lab_design_required'))),
       );
@@ -118,7 +231,7 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
       try {
         final boundary = _canvasKey.currentContext?.findRenderObject()
             as RenderRepaintBoundary?;
-        final image = await boundary!.toImage(pixelRatio: 2.0);
+        final image = await boundary!.toImage(pixelRatio: 2.2);
         final byteData =
             await image.toByteData(format: ui.ImageByteFormat.png);
         final pngBytes = byteData!.buffer.asUint8List();
@@ -129,26 +242,26 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
           fileName: 'custom_${DateTime.now().millisecondsSinceEpoch}.png',
         );
       } catch (_) {
-        // Respaldo en Web si CORS impide exportar el canvas con una imagen externa
-        if (_localImageBytes != null) {
+        if (_processedPrintBytes != null) {
           finalImageUrl = await _cloudinaryService.uploadBytes(
-            _localImageBytes!,
+            _processedPrintBytes!,
             category: 'custom_lab',
             fileName: 'custom_${DateTime.now().millisecondsSinceEpoch}.png',
           );
         } else {
-          finalImageUrl = _aiImageUrl!;
+          finalImageUrl = _selectedResult!.thumbnailUrl;
         }
       }
 
+      final sideLabel = _isBackView ? loc.t('lab_back') : loc.t('lab_front');
       final customProduct = ProductModel(
         id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
         sellerId: user?.uid ?? 'custom_lab',
         storeName: 'M-Commerce Lab',
         title: _promptController.text.trim().isNotEmpty
-            ? '${loc.t('lab_custom_title')}: ${_promptController.text.trim()}'
-            : loc.t('lab_custom_title'),
-        description: 'Diseño personalizado creado en el Estudio IA.',
+            ? '${loc.t('lab_custom_title')} ($sideLabel): ${_promptController.text.trim()}'
+            : '${loc.t('lab_custom_title')} ($sideLabel)',
+        description: 'Prenda 3D personalizada creada en el Estudio de Diseño.',
         price: 499,
         category: 'ropa',
         imageUrl: finalImageUrl,
@@ -182,10 +295,62 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
     }
   }
 
+  /// Renderiza el mockup 3D fotorealista conservando pliegues, costuras y volumen en cualquier color.
+  Widget _buildRealistic3DShirt() {
+    final isDark = _garmentColor == _darkShirtColor;
+    final assetPath = isDark
+        ? (_isBackView
+            ? 'assets/mockups/tshirt_dark_back.png'
+            : 'assets/mockups/tshirt_dark_front.png')
+        : (_isBackView
+            ? 'assets/mockups/tshirt_white_back.png'
+            : 'assets/mockups/tshirt_white_front.png');
+
+    Widget shirtImage = Image.asset(
+      assetPath,
+      width: 320,
+      height: 320,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+    );
+
+    // Si elige un color distinto a negro o blanco puro, multiplica el tono sobre el mockup 3D blanco
+    // conservando el 100% de las sombras y arrugas reales de la tela.
+    if (!isDark && _garmentColor != _whiteShirtColor) {
+      shirtImage = ColorFiltered(
+        colorFilter: ColorFilter.mode(_garmentColor, BlendMode.modulate),
+        child: shirtImage,
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        shirtImage,
+        // Sombra elíptica suave de piso debajo de la prenda (sin bordes cuadrados)
+        Container(
+          width: 170,
+          height: 12,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(100),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.16),
+                blurRadius: 16,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = context.watch<LocaleProvider>();
     final cartCount = context.watch<CartProvider>().itemCount;
+    final hasDesign = _processedPrintBytes != null || _selectedResult != null;
 
     return Scaffold(
       appBar: AppBar(
@@ -215,111 +380,235 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Lienzo interactivo de la prenda (playera + estampado arrastrable)
-            RepaintBoundary(
-              key: _canvasKey,
-              child: Container(
-                height: 330,
-                decoration: AppTheme.platinumCardDecoration(radius: 26),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    CustomPaint(
-                      size: const Size(270, 270),
-                      painter: _TShirtPainter(color: _garmentColor),
+            // Escenario 3D de la prenda con iluminación radial de estudio
+            Stack(
+              children: [
+                RepaintBoundary(
+                  key: _canvasKey,
+                  child: Container(
+                    height: 370,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(26),
+                      gradient: const RadialGradient(
+                        center: Alignment(0, -0.15),
+                        radius: 0.95,
+                        colors: [
+                          Color(0xFFFFFFFF),
+                          Color(0xFFE5E9F0),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: AppColors.platinumBorder,
+                        width: 1.2,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.cardShadow,
+                          blurRadius: 18,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
                     ),
-                    if (_localImageBytes != null || _aiImageUrl != null)
-                      Transform.translate(
-                        offset: _printOffset,
-                        child: GestureDetector(
-                          onPanUpdate: (details) {
-                            setState(() {
-                              _printOffset = Offset(
-                                (_printOffset.dx + details.delta.dx)
-                                    .clamp(-60.0, 60.0),
-                                (_printOffset.dy + details.delta.dy)
-                                    .clamp(-70.0, 70.0),
-                              );
-                            });
-                          },
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: SizedBox(
-                              width: _printScale,
-                              height: _printScale,
-                              child: _localImageBytes != null
-                                  ? Image.memory(
-                                      _localImageBytes!,
-                                      fit: BoxFit.contain,
-                                    )
-                                  : Image.network(
-                                      _aiImageUrl!,
-                                      fit: BoxFit.contain,
-                                      loadingBuilder:
-                                          (context, child, progress) {
-                                        if (progress == null) {
-                                          if (_isGenerating) {
-                                            WidgetsBinding.instance
-                                                .addPostFrameCallback((_) {
-                                              if (mounted) {
-                                                setState(
-                                                  () => _isGenerating = false,
-                                                );
-                                              }
-                                            });
-                                          }
-                                          return child;
-                                        }
-                                        return const Center(
-                                          child: CircularProgressIndicator(
-                                            color: AppColors.aiAccent,
-                                            strokeWidth: 2.5,
-                                          ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // 1. Mockup 3D realista (Frente o Espalda)
+                        _buildRealistic3DShirt(),
+
+                        // 2. Área imprimible del pecho / espalda con el diseño recortado y arrastrable
+                        if (hasDesign)
+                          SizedBox(
+                            width: 165,
+                            height: 215,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              clipBehavior: Clip.none,
+                              children: [
+                                Transform.translate(
+                                  offset: _printOffset,
+                                  child: GestureDetector(
+                                    onPanUpdate: (details) {
+                                      setState(() {
+                                        _printOffset = Offset(
+                                          (_printOffset.dx + details.delta.dx)
+                                              .clamp(-48.0, 48.0),
+                                          (_printOffset.dy + details.delta.dy)
+                                              .clamp(-65.0, 65.0),
                                         );
-                                      },
-                                      errorBuilder: (_, _, _) => const Icon(
-                                        Icons.broken_image_outlined,
-                                        color: Colors.white70,
-                                        size: 36,
-                                      ),
+                                      });
+                                    },
+                                    child: SizedBox(
+                                      width: _printScale,
+                                      height: _printScale,
+                                      child: _processedPrintBytes != null
+                                          ? Image.memory(
+                                              _processedPrintBytes!,
+                                              fit: BoxFit.contain,
+                                              filterQuality: FilterQuality.high,
+                                            )
+                                          : Image.network(
+                                              _selectedResult!.imageUrl,
+                                              fit: BoxFit.contain,
+                                              errorBuilder: (_, _, _) =>
+                                                  Image.network(
+                                                _selectedResult!.thumbnailUrl,
+                                                fit: BoxFit.contain,
+                                              ),
+                                            ),
                                     ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Selector flotante Frente / Espalda (fuera del RepaintBoundary para no salir en la foto de compra)
+                Positioned(
+                  top: 14,
+                  right: 14,
+                  child: GlassContainer(
+                    borderRadius: 22,
+                    blur: 12,
+                    color: AppColors.primary.withValues(alpha: 0.78),
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildSideChip(
+                          label: loc.t('lab_front'),
+                          selected: !_isBackView,
+                          onTap: () => setState(() => _isBackView = false),
+                        ),
+                        _buildSideChip(
+                          label: loc.t('lab_back'),
+                          selected: _isBackView,
+                          onTap: () => setState(() => _isBackView = true),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Indicador de procesamiento o botón para quitar estampado y reiniciar la prenda
+                if (_isProcessingDesign)
+                  Positioned(
+                    top: 14,
+                    left: 14,
+                    child: GlassContainer(
+                      borderRadius: 20,
+                      blur: 10,
+                      color: AppColors.aiAccent.withValues(alpha: 0.9),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            loc.t('lab_processing_design'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else if (hasDesign)
+                  Positioned(
+                    top: 14,
+                    left: 14,
+                    child: GestureDetector(
+                      onTap: _resetDesign,
+                      child: GlassContainer(
+                        borderRadius: 20,
+                        blur: 12,
+                        color: AppColors.primary.withValues(alpha: 0.78),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.restart_alt_rounded,
+                              color: Colors.white,
+                              size: 15,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              loc.t('lab_reset_design'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // Guía inferior de arrastre (solo visible cuando hay un diseño puesto)
+                if (hasDesign)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 12,
+                    child: Center(
+                      child: IgnorePointer(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            loc.t('lab_drag_hint'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
                       ),
-                    Positioned(
-                      bottom: 12,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          loc.t('lab_drag_hint'),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
                     ),
-                  ],
-                ),
-              ),
+                  ),
+              ],
             ),
             const SizedBox(height: 18),
 
-            // Prompt IA + botones de generación / subida
+            // Buscador visual Serper.dev + subida desde galería
             TextField(
               controller: _promptController,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _searchDesigns(),
               decoration: InputDecoration(
-                hintText: loc.t('lab_prompt_hint'),
+                hintText: loc.t('lab_search_hint'),
                 prefixIcon: const Icon(
                   Icons.auto_awesome_rounded,
                   color: AppColors.aiAccent,
@@ -334,9 +623,18 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.aiAccent,
                     ),
-                    onPressed: _isGenerating ? null : _generateAiDesign,
-                    icon: const Icon(Icons.auto_awesome, size: 18),
-                    label: Text(loc.t('lab_generate_ai')),
+                    onPressed: _isSearching ? null : () => _searchDesigns(),
+                    icon: _isSearching
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.search_rounded, size: 18),
+                    label: Text(loc.t('lab_search_btn')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -349,9 +647,97 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
                 ),
               ],
             ),
+
+            // Cuadrícula de resultados visuales con botón para pedir otro lote de diseños
+            if (_searchResults.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      loc.t('lab_results_title'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _isSearching
+                        ? null
+                        : () => _searchDesigns(nextPage: true),
+                    style: TextButton.styleFrom(
+                      backgroundColor: AppColors.platinumLight,
+                      foregroundColor: AppColors.aiAccent,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        side: const BorderSide(color: AppColors.platinumBorder),
+                      ),
+                    ),
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: Text(
+                      loc.t('lab_more_options'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _searchResults.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1,
+                ),
+                itemBuilder: (context, index) {
+                  final result = _searchResults[index];
+                  final isSelected =
+                      _selectedResult?.thumbnailUrl == result.thumbnailUrl;
+
+                  return GestureDetector(
+                    onTap: () => _selectSerperResult(result),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppColors.aiAccent
+                              : AppColors.platinumBorder,
+                          width: isSelected ? 2.5 : 1,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.network(
+                          result.thumbnailUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.image_not_supported_outlined,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+
             const SizedBox(height: 20),
 
-            // Controles de color, tamaño del estampado y talla
+            // Panel de tratamiento de imagen (Quitar fondo + Acabado Vector) y personalización de prenda
             Container(
               padding: const EdgeInsets.all(16),
               decoration: AppTheme.platinumCardDecoration(
@@ -361,18 +747,78 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: Text(
+                      loc.t('lab_remove_bg'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    subtitle: Text(
+                      loc.t('lab_remove_bg_sub'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    activeThumbColor: AppColors.aiAccent,
+                    value: _removeBackground,
+                    onChanged: (val) {
+                      setState(() => _removeBackground = val);
+                      _reprocessCurrentDesign();
+                    },
+                  ),
+                  if (_removeBackground && _rawDesignBytes != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      loc.t('lab_cutout_tolerance'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    Slider(
+                      value: _cutoutTolerance,
+                      min: 20,
+                      max: 85,
+                      activeColor: AppColors.aiAccent,
+                      onChanged: (val) =>
+                          setState(() => _cutoutTolerance = val),
+                      onChangeEnd: (_) => _reprocessCurrentDesign(),
+                    ),
+                  ],
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: Text(
+                      loc.t('lab_vector_mode'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    subtitle: Text(
+                      loc.t('lab_vector_mode_sub'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    activeThumbColor: AppColors.aiAccent,
+                    value: _vectorEffect,
+                    onChanged: (val) {
+                      setState(() => _vectorEffect = val);
+                      _reprocessCurrentDesign();
+                    },
+                  ),
+                  const Divider(height: 22),
+
+                  // Selector de color 3D de la prenda
                   Text(
                     loc.t('lab_garment_color'),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 10),
-                  Row(
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
                     children: _garmentColors.map((color) {
                       final isSelected = _garmentColor == color;
                       return GestureDetector(
                         onTap: () => setState(() => _garmentColor = color),
                         child: Container(
-                          margin: const EdgeInsets.only(right: 12),
                           width: 34,
                           height: 34,
                           decoration: BoxDecoration(
@@ -381,15 +827,25 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
                             border: Border.all(
                               color: isSelected
                                   ? AppColors.aiAccent
-                                  : Colors.white,
-                              width: isSelected ? 3 : 2,
+                                  : AppColors.platinumBorder,
+                              width: isSelected ? 3 : 1.5,
                             ),
+                            boxShadow: [
+                              if (isSelected)
+                                BoxShadow(
+                                  color: AppColors.aiAccent
+                                      .withValues(alpha: 0.35),
+                                  blurRadius: 8,
+                                ),
+                            ],
                           ),
                         ),
                       );
                     }).toList(),
                   ),
                   const SizedBox(height: 16),
+
+                  // Tamaño del estampado
                   Text(
                     loc.t('lab_print_size'),
                     style: Theme.of(context).textTheme.titleMedium,
@@ -397,10 +853,12 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
                   Slider(
                     value: _printScale,
                     min: 60,
-                    max: 160,
+                    max: 165,
                     activeColor: AppColors.aiAccent,
                     onChanged: (val) => setState(() => _printScale = val),
                   ),
+
+                  // Selector de talla
                   Text(
                     loc.t('select_size'),
                     style: Theme.of(context).textTheme.titleMedium,
@@ -448,52 +906,31 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
       ),
     );
   }
-}
 
-/// Dibuja la silueta vectorial de una playera con sombra suave y color dinámico.
-class _TShirtPainter extends CustomPainter {
-  final Color color;
-
-  _TShirtPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final path = Path()
-      ..moveTo(w * 0.34, h * 0.08)
-      ..quadraticBezierTo(w * 0.50, h * 0.16, w * 0.66, h * 0.08)
-      ..lineTo(w * 0.84, h * 0.14)
-      ..lineTo(w * 0.96, h * 0.36)
-      ..lineTo(w * 0.80, h * 0.44)
-      ..lineTo(w * 0.74, h * 0.33)
-      ..lineTo(w * 0.76, h * 0.92)
-      ..lineTo(w * 0.24, h * 0.92)
-      ..lineTo(w * 0.26, h * 0.33)
-      ..lineTo(w * 0.20, h * 0.44)
-      ..lineTo(w * 0.04, h * 0.36)
-      ..lineTo(w * 0.16, h * 0.14)
-      ..close();
-
-    final shadowPaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.14)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
-    canvas.drawPath(path.shift(const Offset(0, 6)), shadowPaint);
-
-    final fillPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(path, fillPaint);
-
-    final borderPaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.12)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    canvas.drawPath(path, borderPaint);
+  /// Botón compacto para alternar entre vista Frontal y Trasera del mockup 3D.
+  Widget _buildSideChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? AppColors.primary : Colors.white,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant _TShirtPainter oldDelegate) =>
-      oldDelegate.color != color;
 }
