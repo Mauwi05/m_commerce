@@ -54,6 +54,30 @@ class ProductModel {
     };
   }
 
+  /// Orden estándar de tallas de menor a mayor + Oversize al final.
+  static const List<String> _sizeOrder = [
+    'XS',
+    'S',
+    'M',
+    'L',
+    'XL',
+    'XXL',
+    'Oversize',
+  ];
+
+  /// Ordena cualquier lista de tallas respetando la secuencia S -> M -> L -> XL -> Oversize.
+  static List<String> sortSizes(List<String> rawSizes) {
+    final sorted = List<String>.from(rawSizes);
+    sorted.sort((a, b) {
+      final indexA = _sizeOrder.indexOf(a);
+      final indexB = _sizeOrder.indexOf(b);
+      final rankA = indexA == -1 ? 999 : indexA;
+      final rankB = indexB == -1 ? 999 : indexB;
+      return rankA != rankB ? rankA.compareTo(rankB) : a.compareTo(b);
+    });
+    return sorted;
+  }
+
   /// Crea una instancia de `ProductModel` desde los datos de un documento de Firestore.
   factory ProductModel.fromMap(String id, Map<String, dynamic> map) {
     return ProductModel(
@@ -66,7 +90,7 @@ class ProductModel {
       category: map['category'] ?? 'ropa',
       imageUrl: map['imageUrl'] ?? '',
       stock: map['stock'] ?? 0,
-      sizes: List<String>.from(map['sizes'] ?? []),
+      sizes: sortSizes(List<String>.from(map['sizes'] ?? [])),
       isDrop: map['isDrop'] ?? false,
       dropEndTime: (map['dropEndTime'] as Timestamp?)?.toDate(),
       isCustomizable: map['isCustomizable'] ?? false,

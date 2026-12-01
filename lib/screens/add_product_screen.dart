@@ -32,7 +32,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   Uint8List? _imageBytes;
   String _selectedCategory = 'ropa';
   final List<String> _availableSizes = ['S', 'M', 'L', 'XL', 'Oversize'];
-  final Set<String> _selectedSizes = {'M', 'L'};
+  final Set<String> _selectedSizes = {'S', 'M', 'L', 'XL', 'Oversize'};
   bool _isDrop = false;
   bool _isCustomizable = false;
   bool _isSubmitting = false;
@@ -101,7 +101,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
         category: _selectedCategory,
         imageUrl: imageUrl,
         stock: int.parse(_stockController.text.trim()),
-        sizes: _selectedCategory == 'ropa' ? _selectedSizes.toList() : [],
+        // Guarda las tallas respetando siempre el orden de chica a extragrande + Oversize
+        sizes: _selectedCategory == 'ropa'
+            ? _availableSizes.where(_selectedSizes.contains).toList()
+            : [],
         isDrop: _isDrop,
         dropEndTime:
             _isDrop ? DateTime.now().add(const Duration(days: 3)) : null,
