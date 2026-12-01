@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../models/order_model.dart';
 import '../models/product_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
+import '../services/order_service.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/logout_button.dart';
@@ -53,6 +56,12 @@ class ProfileScreen extends StatelessWidget {
     final loc = context.watch<LocaleProvider>();
     final user = authProvider.user;
     final productService = ProductService();
+    final orderService = OrderService();
+    final currencyFormat = NumberFormat.currency(
+      locale: 'es_MX',
+      symbol: '\$',
+      decimalDigits: 0,
+    );
 
     if (user == null) return const SizedBox.shrink();
 
@@ -317,6 +326,117 @@ class ProfileScreen extends StatelessWidget {
               },
             ),
           ],
+
+          // Historial de compras en tiempo real (visible para compradores y vendedores)
+          const SizedBox(height: 28),
+          Text(
+            loc.t('my_orders'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 12),
+          StreamBuilder<List<OrderModel>>(
+            stream: orderService.getUserOrdersStream(user.uid),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
+
+              final orders = snapshot.data ?? [];
+              if (orders.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(loc.t('no_orders')),
+                );
+              }
+
+              return Column(
+                children: orders.map((order) {
+                  final shortId = order.id.length >= 8
+                      ? order.id.substring(0, 8).toUpperCase()
+                      : order.id.toUpperCase();
+                  final dateStr =
+                      DateFormat('dd/MM/yyyy · HH:mm').format(order.createdAt);
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(16),
+                    decoration: AppTheme.platinumCardDecoration(radius: 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '#$shortId',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.green.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                loc.t('order_confirmed'),
+                                style: const TextStyle(
+                                  color: Colors.green,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '$dateStr · ${order.items.length} ${loc.t('items_count')}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                order.shippingAddress,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              '${currencyFormat.format(order.total)} MXN',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
         ],
       ),
     );

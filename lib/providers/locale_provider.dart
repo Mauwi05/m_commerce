@@ -34,6 +34,9 @@ class LocaleProvider extends ChangeNotifier {
     'cat_clothing': 'Ropa',
     'cat_jewelry': 'Joyería',
     'cat_accessories': 'Accesorios',
+    'cat_tech': 'Tecnología',
+    'cat_gaming': 'Videojuegos',
+    'cat_toys': 'Juguetes',
     'badge_drop': 'EXCLUSIVO',
     'empty_title': 'Aún no hay productos aquí',
     'empty_subtitle':
@@ -130,6 +133,10 @@ class LocaleProvider extends ChangeNotifier {
     'lab_processing_design': 'Procesando diseño...',
     'lab_reset_design': 'Quitar estampado',
     'lab_more_options': 'Otras opciones',
+    'my_orders': 'Mis Compras',
+    'no_orders': 'Aún no has realizado ninguna compra.',
+    'order_confirmed': 'Confirmado',
+    'items_count': 'artículos',
   };
 
   /// Diccionario en Inglés.
@@ -148,6 +155,9 @@ class LocaleProvider extends ChangeNotifier {
     'cat_clothing': 'Apparel',
     'cat_jewelry': 'Jewelry',
     'cat_accessories': 'Accessories',
+    'cat_tech': 'Tech',
+    'cat_gaming': 'Gaming',
+    'cat_toys': 'Toys',
     'badge_drop': 'LIMITED',
     'empty_title': 'No products here yet',
     'empty_subtitle':
@@ -242,5 +252,9 @@ class LocaleProvider extends ChangeNotifier {
     'lab_processing_design': 'Processing design...',
     'lab_reset_design': 'Clear print',
     'lab_more_options': 'More options',
+    'my_orders': 'My Orders',
+    'no_orders': 'You have not placed any orders yet.',
+    'order_confirmed': 'Confirmed',
+    'items_count': 'items',
   };
 }

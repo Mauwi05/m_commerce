@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../models/product_model.dart';
 import '../providers/auth_provider.dart';
+import '../providers/locale_provider.dart';
 import '../services/cloudinary_service.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
@@ -132,6 +133,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = context.watch<LocaleProvider>();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Nuevo Producto')),
       body: SingleChildScrollView(
@@ -235,17 +238,26 @@ class _AddProductScreenState extends State<AddProductScreen> {
               const SizedBox(height: 10),
               Wrap(
                 spacing: 10,
-                children: ['ropa', 'joyeria', 'accesorios'].map((cat) {
-                  final isSelected = _selectedCategory == cat;
+                runSpacing: 8,
+                children: [
+                  {'id': 'ropa', 'label': loc.t('cat_clothing')},
+                  {'id': 'tecnologia', 'label': loc.t('cat_tech')},
+                  {'id': 'videojuegos', 'label': loc.t('cat_gaming')},
+                  {'id': 'juguetes', 'label': loc.t('cat_toys')},
+                  {'id': 'joyeria', 'label': loc.t('cat_jewelry')},
+                  {'id': 'accesorios', 'label': loc.t('cat_accessories')},
+                ].map((cat) {
+                  final id = cat['id']!;
+                  final isSelected = _selectedCategory == id;
                   return ChoiceChip(
-                    label: Text(cat[0].toUpperCase() + cat.substring(1)),
+                    label: Text(cat['label']!),
                     selected: isSelected,
                     selectedColor: AppColors.primary,
                     labelStyle: TextStyle(
                       color: isSelected ? Colors.white : AppColors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
-                    onSelected: (_) => setState(() => _selectedCategory = cat),
+                    onSelected: (_) => setState(() => _selectedCategory = id),
                   );
                 }).toList(),
               ),

@@ -33,6 +33,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final categories = [
       {'id': 'todo', 'label': loc.t('cat_all')},
       {'id': 'ropa', 'label': loc.t('cat_clothing')},
+      {'id': 'tecnologia', 'label': loc.t('cat_tech')},
+      {'id': 'videojuegos', 'label': loc.t('cat_gaming')},
+      {'id': 'juguetes', 'label': loc.t('cat_toys')},
       {'id': 'joyeria', 'label': loc.t('cat_jewelry')},
       {'id': 'accesorios', 'label': loc.t('cat_accessories')},
     ];
