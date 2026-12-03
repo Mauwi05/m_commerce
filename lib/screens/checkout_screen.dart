@@ -12,6 +12,7 @@ import '../providers/locale_provider.dart';
 import '../services/order_service.dart';
 import '../services/paypal_service.dart';
 import '../theme/app_theme.dart';
+import 'order_chat_screen.dart';
 
 /// Pantalla de cierre de compra con soporte para PayPal Sandbox, tarjetas guardadas
 /// de forma segura en Firestore, transferencia y pago contra entrega.
@@ -291,20 +292,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         transactionId =
             'CARD-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
         paymentDetails = '${selectedCard['brand']} •••• ${selectedCard['last4']}';
-      } else if (_paymentMethod == 'transfer') {
-        paymentStatus = 'pending';
-        paymentDetails = loc.t('pay_transfer');
       } else {
         paymentStatus = 'pending';
-        paymentDetails = loc.t('pay_cash');
+        paymentDetails = loc.t('pay_transfer');
       }
 
       final cartItems = List.of(cart.items);
+      final sellerIds = cartItems
+          .map((item) => item.product.sellerId)
+          .where((s) => s.isNotEmpty)
+          .toSet()
+          .toList();
+
       final order = OrderModel(
         id: '',
         buyerId: user.uid,
         buyerName: user.name,
         buyerEmail: user.email,
+        sellerIds: sellerIds,
         shippingAddress: _addressController.text.trim(),
         phone: _phoneController.text.trim(),
         paymentMethod: _paymentMethod,
@@ -319,15 +324,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final orderId = await _orderService.createOrder(
         order: order,
         cartItems: cartItems,
+        initialAutoMessage: _paymentMethod == 'transfer'
+            ? loc.t('transfer_auto_msg')
+            : null,
+      );
+
+      final createdOrder = OrderModel(
+        id: orderId,
+        buyerId: order.buyerId,
+        buyerName: order.buyerName,
+        buyerEmail: order.buyerEmail,
+        sellerIds: order.sellerIds,
+        shippingAddress: order.shippingAddress,
+        phone: order.phone,
+        paymentMethod: order.paymentMethod,
+        paymentStatus: order.paymentStatus,
+        transactionId: order.transactionId,
+        paymentDetails: order.paymentDetails,
+        items: order.items,
+        total: order.total,
+        createdAt: order.createdAt,
       );
 
       cart.clearCart();
 
       if (!mounted) return;
       await _showSuccessDialog(
-        orderId: orderId,
-        paymentStatus: paymentStatus,
-        transactionId: transactionId,
+        order: createdOrder,
         loc: loc,
       );
     } catch (e) {
@@ -423,14 +446,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  /// Muestra el comprobante final diferenciando pagos liquidados (`paid`) de pendientes (`pending`).
+  /// Muestra el comprobante final diferenciando pagos liquidados (`paid`) de pendientes (`pending`)
+  /// y ofrece acceso inmediato al chat con el vendedor para coordinar transferencia o entrega.
   Future<void> _showSuccessDialog({
-    required String orderId,
-    required String paymentStatus,
-    required String? transactionId,
+    required OrderModel order,
     required LocaleProvider loc,
   }) async {
-    final isPaid = paymentStatus == 'paid';
+    final isPaid = order.paymentStatus == 'paid';
+    final orderId = order.id;
+    final transactionId = order.transactionId;
 
     await showDialog(
       context: context,
@@ -509,12 +533,35 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ],
         ),
         actions: [
-          FilledButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              Navigator.of(context).popUntil((route) => route.isFirst);
-            },
-            child: Text(loc.t('back_to_store')),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.aiAccent,
+                ),
+                onPressed: () {
+                  final nav = Navigator.of(context);
+                  Navigator.of(ctx).pop();
+                  nav.popUntil((route) => route.isFirst);
+                  nav.push(
+                    MaterialPageRoute(
+                      builder: (_) => OrderChatScreen(order: order),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                label: Text(loc.t('open_seller_chat')),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                },
+                child: Text(loc.t('back_to_store')),
+              ),
+            ],
           ),
         ],
       ),
@@ -547,11 +594,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         'id': 'transfer',
         'label': loc.t('pay_transfer'),
         'icon': Icons.account_balance_outlined,
-      },
-      {
-        'id': 'cash',
-        'label': loc.t('pay_cash'),
-        'icon': Icons.payments_outlined,
       },
     ];
 
@@ -732,6 +774,44 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         onPressed: _showAddCardSheet,
                         icon: const Icon(Icons.add, size: 18),
                         label: Text(loc.t('add_card')),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+
+              // Aviso automático al vendedor cuando se selecciona Transferencia bancaria
+              if (_paymentMethod == 'transfer') ...[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.aiAccent.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AppColors.aiAccent.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        color: AppColors.aiAccent,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          loc.t('transfer_chat_notice'),
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 12.5,
+                            height: 1.4,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ),
                     ],
                   ),

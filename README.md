@@ -1,17 +1,112 @@
-# m_commers
+# M-Commerce Marketplace
 
-A new Flutter project.
+Aplicación móvil y web de comercio electrónico multi-vendedor desarrollada con **Flutter**, **Firebase**, **Cloudinary**, **Serper.dev** y **PayPal REST API (Sandbox)**.
 
-## Getting Started
+Combina un catálogo multi-categoría en tiempo real (Moda, Tecnología, Videojuegos, Juguetes, Joyería y Accesorios) con lanzamientos de edición limitada (**Drops** con cuenta regresiva en vivo) y un **Estudio de Diseño 3D** para personalizar prendas quitando fondos automáticamente.
 
-This project is a starting point for a Flutter application.
+---
 
-A few resources to get you started if this is your first Flutter project:
+## Características Principales
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- **Autenticación Multiplataforma (Web + Android):** Registro e inicio de sesión con Correo/Contraseña y Google Sign-In (`v7.x`), con cierre de sesión completo y limpieza de caché de cuenta.
+- **Marketplace Multi-Vendedor en Tiempo Real:** Cualquier comprador puede activar su **Modo Vendedor** desde su perfil, subir productos con fotografía a **Cloudinary** y publicarlos al instante en **Cloud Firestore**.
+- **Drops Exclusivos:** Pestaña dedicada a lanzamientos limitados (72 h) con temporizador regresivo en vivo (`DDd : HHh : MMm : SSs`) e indicador de stock restante.
+- **Estudio de Diseño 3D (Custom Lab):**
+  - Mockup 3D realista de frente y espalda con 7 colores modulados que conservan pliegues y costuras reales.
+  - Buscador visual de ilustraciones y stickers vía **Serper.dev** (con paginación *"Otras opciones"* y filtro anti-mockups) o carga desde galería.
+  - Algoritmo propio en `dart:ui` (*Border Flood-Fill*) para **quitar fondos automáticamente** (blancos, sólidos o cuadrículas PNG) y aplicar **acabado Vector / Serigrafía**.
+- **Carrito y Checkout con Pasarela de Pago:**
+  - Control reactivo de inventario por talla (`S`, `M`, `L`, `XL`, `Oversize`) y actualización atómica de stock en Firestore mediante `WriteBatch`.
+  - Integración real con **PayPal Sandbox**, registro seguro de tarjetas enmascaradas y **Transferencia bancaria con Chat en Tiempo Real Comprador ↔ Vendedor** (envía aviso automático de compra para compartir CLABE y confirmar pago).
+- **Interfaz Bilingüe (ES / EN) y Acabado Gris Platinado:** Cambio instantáneo entre Español e Inglés en toda la aplicación, tarjetas platinadas, barra flotante *glassmorphism* y caché optimizada de imágenes (`memCacheWidth`) para scroll fluido a 60/120 FPS.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+---
+
+## Arquitectura del Proyecto
+
+```text
+lib/
+├── main.dart                         # Inicialización de Firebase, MultiProvider y AuthWrapper
+├── firebase_options.dart             # Credenciales Firebase por plataforma
+├── config/
+│   ├── api_keys.example.dart         # Plantilla pública de claves API
+│   └── api_keys.dart                 # Claves privadas locales (ignorado en Git)
+├── theme/
+│   └── app_theme.dart                # Paleta Gris Platinado, tipografía y ThemeData Material 3
+├── models/
+│   ├── user_model.dart               # Usuario (comprador / vendedor)
+│   ├── product_model.dart            # Producto y ordenamiento canónico de tallas
+│   ├── cart_item_model.dart          # Renglón del carrito (producto + talla + cantidad)
+│   └── order_model.dart              # Pedido, método/estado de pago e ID de transacción
+├── services/
+│   ├── auth_service.dart             # Firebase Auth, Google Sign-In y colección users
+│   ├── product_service.dart          # Streams en tiempo real y CRUD sobre products
+│   ├── order_service.dart            # Creación atómica de órdenes y descuento de stock
+│   ├── cloudinary_service.dart       # Subida de fotos y diseños 3D a Cloudinary
+│   ├── serper_service.dart           # Búsqueda visual de ilustraciones y paginación
+│   ├── image_cutout_service.dart     # Recorte automático de fondo (Flood-Fill) y filtro vector
+│   └── paypal_service.dart           # OAuth2, creación y captura de cobros en PayPal Sandbox
+├── providers/
+│   ├── auth_provider.dart            # Estado global de sesión y perfil
+│   ├── locale_provider.dart          # Diccionarios reactivos Español / Inglés
+│   └── cart_provider.dart            # Estado del carrito y límites de stock
+├── screens/
+│   ├── login_screen.dart             # Login / Registro bilingüe
+│   ├── home_screen.dart              # Contenedor principal con barra flotante de cristal
+│   ├── explore_screen.dart           # Catálogo general y filtros por categoría
+│   ├── drops_screen.dart             # Lanzamientos exclusivos con cuenta regresiva
+│   ├── custom_lab_screen.dart        # Estudio de Diseño 3D Frente/Espalda
+│   ├── product_detail_screen.dart    # Detalle de producto y selección de talla
+│   ├── cart_screen.dart              # Carrito de compras
+│   ├── checkout_screen.dart          # Envío, PayPal Sandbox, tarjetas y confirmación
+│   ├── profile_screen.dart           # Perfil, panel de vendedor y Mis Compras
+│   ├── edit_profile_screen.dart      # Edición de avatar y datos de usuario
+│   └── add_product_screen.dart       # Publicación de productos nuevos
+└── widgets/
+    ├── brand_app_bar_title.dart      # Encabezado reutilizable con isotipo de marca
+    ├── glass_container.dart          # Contenedor con desenfoque (Glassmorphism)
+    ├── logout_button.dart            # Botón de salida con modal de confirmación
+    └── product_card.dart             # Tarjeta platinada de producto
+```
+
+---
+
+## Instalación y Configuración Local
+
+1. **Instalar dependencias:**
+   ```bash
+   flutter pub get
+   ```
+
+2. **Configurar claves privadas (`api_keys.dart`):**
+   Copia la plantilla `lib/config/api_keys.example.dart` a `lib/config/api_keys.dart` y coloca tus credenciales de **Serper.dev** y **PayPal Sandbox**:
+   ```bash
+   cp lib/config/api_keys.example.dart lib/config/api_keys.dart
+   ```
+
+3. **Ejecutar en desarrollo (Web o Android):**
+   ```bash
+   # Navegador Chrome
+   flutter run -d chrome
+
+   # Dispositivo Android en modo fluido (Release)
+   flutter run --release
+   ```
+
+4. **Generar instalador APK de producción:**
+   ```bash
+   flutter build apk --release
+   ```
+   El archivo `.apk` se genera en `build/app/outputs/flutter-apk/app-release.apk`.
+
+5. **Ejecutar pruebas y análisis estático:**
+   ```bash
+   flutter analyze
+   flutter test
+   ```
+
+---
+
+## Documentación Técnica por Módulo
+
+Consulta el desglose detallado de cada módulo en [`docs/modulos/README.md`](./docs/modulos/README.md).

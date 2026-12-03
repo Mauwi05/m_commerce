@@ -5,6 +5,7 @@ import '../providers/cart_provider.dart';
 import '../providers/locale_provider.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_app_bar_title.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/logout_button.dart';
 import '../widgets/product_card.dart';
@@ -42,24 +43,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/icon/app_logo_transparent.png',
-              width: 30,
-              height: 30,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-            ),
-            const SizedBox(width: 8),
-            const Flexible(
-              child: Text(
-                'M-COMMERCE',
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+        title: const BrandAppBarTitle(
+          title: 'M-COMMERCE',
+          logoSize: 30,
         ),
         actions: [
           TextButton.icon(

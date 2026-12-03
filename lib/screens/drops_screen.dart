@@ -8,6 +8,7 @@ import '../providers/cart_provider.dart';
 import '../providers/locale_provider.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_app_bar_title.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/logout_button.dart';
 import 'cart_screen.dart';
@@ -70,24 +71,8 @@ class _DropsScreenState extends State<DropsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/icon/app_logo_transparent.png',
-              width: 28,
-              height: 28,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                loc.t('nav_drops').toUpperCase(),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+        title: BrandAppBarTitle(
+          title: loc.t('nav_drops').toUpperCase(),
         ),
         actions: [
           IconButton(

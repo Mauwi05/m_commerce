@@ -3,8 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
+import '../theme/app_theme.dart';
 
-/// Pantalla de autenticación que alterna dinámicamente entre Iniciar Sesión y Registro.
+/// Pantalla de autenticación bilingüe que alterna dinámicamente entre Iniciar Sesión y Registro.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -77,12 +78,41 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final isLoading = context.watch<AuthProvider>().isLoading;
+    final loc = context.watch<LocaleProvider>();
 
     return Scaffold(
+      appBar: AppBar(
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.read<LocaleProvider>().toggleLanguage(),
+            icon: const Icon(
+              Icons.language,
+              size: 18,
+              color: AppColors.textPrimary,
+            ),
+            label: Text(
+              loc.languageCode,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+            ),
+            style: TextButton.styleFrom(
+              backgroundColor: AppColors.surface,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
               child: Form(
@@ -110,14 +140,16 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _isLogin ? 'Bienvenido de vuelta' : 'Crea tu cuenta',
+                      _isLogin
+                          ? loc.t('login_welcome')
+                          : loc.t('login_create_account'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      context.watch<LocaleProvider>().t('login_subtitle'),
+                      loc.t('login_subtitle'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Colors.grey[600],
@@ -127,39 +159,36 @@ class _LoginScreenState extends State<LoginScreen> {
                     if (!_isLogin) ...[
                       TextFormField(
                         controller: _nameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Nombre completo',
-                          prefixIcon: Icon(Icons.person_outline),
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: loc.t('login_name_label'),
+                          prefixIcon: const Icon(Icons.person_outline),
                         ),
                         validator: (value) =>
                             value == null || value.trim().isEmpty
-                            ? 'Ingresa tu nombre'
+                            ? loc.t('name_required')
                             : null,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                     ],
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Correo electrónico',
-                        prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: loc.t('login_email_label'),
+                        prefixIcon: const Icon(Icons.email_outlined),
                       ),
                       validator: (value) =>
                           value == null || !value.contains('@')
-                          ? 'Ingresa un correo válido'
+                          ? loc.t('login_email_invalid')
                           : null,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        labelText: 'Contraseña',
+                        labelText: loc.t('login_password_label'),
                         prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           icon: Icon(
                             _obscurePassword
@@ -172,15 +201,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       validator: (value) => value == null || value.length < 6
-                          ? 'Mínimo 6 caracteres'
+                          ? loc.t('login_password_short')
                           : null,
                     ),
                     const SizedBox(height: 24),
                     FilledButton(
                       onPressed: isLoading ? null : _submitForm,
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
                       child: isLoading
                           ? const SizedBox(
                               height: 20,
@@ -190,27 +216,28 @@ class _LoginScreenState extends State<LoginScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : Text(_isLogin ? 'Iniciar Sesión' : 'Registrarme'),
+                          : Text(
+                              _isLogin
+                                  ? loc.t('login_sign_in')
+                                  : loc.t('login_register'),
+                            ),
                     ),
                     const SizedBox(height: 16),
-                    const Row(
+                    Row(
                       children: [
-                        Expanded(child: Divider()),
+                        const Expanded(child: Divider()),
                         Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('o'),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(loc.t('login_or')),
                         ),
-                        Expanded(child: Divider()),
+                        const Expanded(child: Divider()),
                       ],
                     ),
                     const SizedBox(height: 16),
                     OutlinedButton.icon(
                       onPressed: isLoading ? null : _handleGoogleSignIn,
                       icon: const Icon(Icons.g_mobiledata, size: 28),
-                      label: const Text('Continuar con Google'),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
+                      label: Text(loc.t('login_google')),
                     ),
                     const SizedBox(height: 16),
                     TextButton(
@@ -222,8 +249,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             },
                       child: Text(
                         _isLogin
-                            ? '¿No tienes cuenta? Regístrate aquí'
-                            : '¿Ya tienes cuenta? Inicia sesión',
+                            ? loc.t('login_no_account')
+                            : loc.t('login_have_account'),
                       ),
                     ),
                   ],

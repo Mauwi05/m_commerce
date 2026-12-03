@@ -12,6 +12,7 @@ import '../services/cloudinary_service.dart';
 import '../services/image_cutout_service.dart';
 import '../services/serper_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_app_bar_title.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/logout_button.dart';
 import 'cart_screen.dart';
@@ -41,7 +42,9 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
   bool _isBackView = false; // false = Frente, true = Espalda
   String _selectedSize = 'Oversize';
   double _printScale = 115;
+  double _baseScaleOnGesture = 115; // Escala inicial al iniciar gesto de pellizco con 2 dedos
   Offset _printOffset = const Offset(0, -10);
+  bool _showEditFrame = true; // Muestra/oculta el recuadro de edición con círculos en las esquinas
 
   // Controles de recorte de fondo y vectorizado
   bool _removeBackground = true;
@@ -93,6 +96,7 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
     setState(() {
       _selectedResult = result;
       _printOffset = const Offset(0, -10);
+      _showEditFrame = true;
       _isProcessingDesign = true;
     });
 
@@ -206,6 +210,7 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
       _selectedResult = null;
       _rawDesignBytes = bytes;
       _printOffset = const Offset(0, -10);
+      _showEditFrame = true;
     });
     await _reprocessCurrentDesign();
   }
@@ -354,24 +359,8 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/icon/app_logo_transparent.png',
-              width: 28,
-              height: 28,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                loc.t('lab_title'),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+        title: BrandAppBarTitle(
+          title: loc.t('lab_title'),
         ),
         actions: [
           IconButton(
@@ -401,6 +390,7 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
             // Escenario 3D de la prenda con iluminación radial de estudio
             Stack(
               children: [
+                // Lienzo limpio de exportación (sin guías ni recuadro de selección)
                 RepaintBoundary(
                   key: _canvasKey,
                   child: Container(
@@ -435,56 +425,139 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
                         // 1. Mockup 3D realista (Frente o Espalda)
                         _buildRealistic3DShirt(),
 
-                        // 2. Área imprimible del pecho / espalda con el diseño recortado y arrastrable
+                        // 2. Diseño estampado limpio sobre la prenda
                         if (hasDesign)
-                          SizedBox(
-                            width: 165,
-                            height: 215,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              clipBehavior: Clip.none,
-                              children: [
-                                Transform.translate(
-                                  offset: _printOffset,
-                                  child: GestureDetector(
-                                    onPanUpdate: (details) {
-                                      setState(() {
-                                        _printOffset = Offset(
-                                          (_printOffset.dx + details.delta.dx)
-                                              .clamp(-48.0, 48.0),
-                                          (_printOffset.dy + details.delta.dy)
-                                              .clamp(-65.0, 65.0),
-                                        );
-                                      });
-                                    },
-                                    child: SizedBox(
-                                      width: _printScale,
-                                      height: _printScale,
-                                      child: _processedPrintBytes != null
-                                          ? Image.memory(
-                                              _processedPrintBytes!,
-                                              fit: BoxFit.contain,
-                                              filterQuality: FilterQuality.high,
-                                            )
-                                          : Image.network(
-                                              _selectedResult!.imageUrl,
-                                              fit: BoxFit.contain,
-                                              errorBuilder: (_, _, _) =>
-                                                  Image.network(
-                                                _selectedResult!.thumbnailUrl,
-                                                fit: BoxFit.contain,
-                                              ),
-                                            ),
+                          Transform.translate(
+                            offset: _printOffset,
+                            child: SizedBox(
+                              width: _printScale,
+                              height: _printScale,
+                              child: _processedPrintBytes != null
+                                  ? Image.memory(
+                                      _processedPrintBytes!,
+                                      fit: BoxFit.contain,
+                                      filterQuality: FilterQuality.high,
+                                    )
+                                  : Image.network(
+                                      _selectedResult!.imageUrl,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, _, _) => Image.network(
+                                        _selectedResult!.thumbnailUrl,
+                                        fit: BoxFit.contain,
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              ],
                             ),
                           ),
                       ],
                     ),
                   ),
                 ),
+
+                // Capa táctil de manipulación directa (mover con 1 dedo, pellizcar con 2 o estirar desde las 4 esquinas)
+                if (hasDesign)
+                  Positioned.fill(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTap: () =>
+                          setState(() => _showEditFrame = !_showEditFrame),
+                      child: Center(
+                        child: Transform.translate(
+                          offset: _printOffset,
+                          child: SizedBox(
+                            width: _printScale + 28,
+                            height: _printScale + 28,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              clipBehavior: Clip.none,
+                              children: [
+                                // Área central para arrastrar y hacer pinch-to-zoom
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => setState(
+                                    () => _showEditFrame = !_showEditFrame,
+                                  ),
+                                  onScaleStart: (_) {
+                                    setState(() {
+                                      _showEditFrame = true;
+                                      _baseScaleOnGesture = _printScale;
+                                    });
+                                  },
+                                  onScaleUpdate: (details) {
+                                    setState(() {
+                                      _printOffset = Offset(
+                                        (_printOffset.dx +
+                                                details.focalPointDelta.dx)
+                                            .clamp(-60.0, 60.0),
+                                        (_printOffset.dy +
+                                                details.focalPointDelta.dy)
+                                            .clamp(-76.0, 76.0),
+                                      );
+                                      if (details.pointerCount >= 2) {
+                                        _printScale = (_baseScaleOnGesture *
+                                                details.scale)
+                                            .clamp(48.0, 185.0);
+                                      }
+                                    });
+                                  },
+                                  child: Container(
+                                    width: _printScale,
+                                    height: _printScale,
+                                    decoration: _showEditFrame
+                                        ? BoxDecoration(
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                            border: Border.all(
+                                              color: AppColors.aiAccent
+                                                  .withValues(alpha: 0.85),
+                                              width: 1.5,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                ),
+
+                                // 4 nodos circulares en las esquinas para escalar con 1 solo dedo
+                                if (_showEditFrame) ...[
+                                  Positioned(
+                                    top: 0,
+                                    left: 0,
+                                    child: _buildCornerHandle(
+                                      signX: -1,
+                                      signY: -1,
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 0,
+                                    right: 0,
+                                    child: _buildCornerHandle(
+                                      signX: 1,
+                                      signY: -1,
+                                    ),
+                                  ),
+                                  Positioned(
+                                    bottom: 0,
+                                    left: 0,
+                                    child: _buildCornerHandle(
+                                      signX: -1,
+                                      signY: 1,
+                                    ),
+                                  ),
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: _buildCornerHandle(
+                                      signX: 1,
+                                      signY: 1,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
 
                 // Selector flotante Frente / Espalda (fuera del RepaintBoundary para no salir en la foto de compra)
                 Positioned(
@@ -605,7 +678,7 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            loc.t('lab_drag_hint'),
+                            loc.t('lab_pinch_hint'),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
@@ -869,9 +942,9 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   Slider(
-                    value: _printScale,
-                    min: 60,
-                    max: 165,
+                    value: _printScale.clamp(48.0, 185.0),
+                    min: 48,
+                    max: 185,
                     activeColor: AppColors.aiAccent,
                     onChanged: (val) => setState(() => _printScale = val),
                   ),
@@ -920,6 +993,43 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
                   : Text('${loc.t('lab_add_custom')} · \$499 MXN'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Nodo circular de esquina para estirar o encoger el diseño con un solo dedo.
+  Widget _buildCornerHandle({required double signX, required double signY}) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onPanUpdate: (details) {
+        final delta =
+            (details.delta.dx * signX + details.delta.dy * signY) * 0.9;
+        setState(() {
+          _printScale = (_printScale + delta).clamp(48.0, 185.0);
+        });
+      },
+      child: Container(
+        width: 28,
+        height: 28,
+        alignment: Alignment.center,
+        child: Container(
+          width: 13,
+          height: 13,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.aiAccent,
+              width: 2.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.22),
+                blurRadius: 4,
+              ),
+            ],
+          ),
         ),
       ),
     );

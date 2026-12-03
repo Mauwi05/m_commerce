@@ -9,32 +9,34 @@ import '../providers/locale_provider.dart';
 import '../services/order_service.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_app_bar_title.dart';
 import '../widgets/logout_button.dart';
 import 'add_product_screen.dart';
 import 'edit_profile_screen.dart';
+import 'order_detail_screen.dart';
 
 /// Pantalla de perfil donde el usuario edita sus datos, activa su tienda y gestiona publicaciones.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   /// Abre un diálogo para pedir el nombre de la tienda y activar el Modo Vendedor.
-  void _showActivateSellerDialog(BuildContext context) {
+  void _showActivateSellerDialog(BuildContext context, LocaleProvider loc) {
     final storeController = TextEditingController();
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Activar Modo Vendedor'),
+        title: Text(loc.t('activate_seller')),
         content: TextField(
           controller: storeController,
-          decoration: const InputDecoration(
-            hintText: 'Nombre de tu tienda o marca',
+          decoration: InputDecoration(
+            hintText: loc.t('seller_dialog_hint'),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
+            child: Text(loc.t('cancel')),
           ),
           FilledButton(
             onPressed: () async {
@@ -44,7 +46,7 @@ class ProfileScreen extends StatelessWidget {
                   .read<AuthProvider>()
                   .activateSellerMode(storeController.text.trim());
             },
-            child: const Text('Activar'),
+            child: Text(loc.t('activate_btn')),
           ),
         ],
       ),
@@ -68,24 +70,8 @@ class ProfileScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/icon/app_logo_transparent.png',
-              width: 28,
-              height: 28,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                loc.t('profile_title'),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+        title: BrandAppBarTitle(
+          title: loc.t('profile_title'),
         ),
         actions: const [
           LogoutButton(),
@@ -234,7 +220,7 @@ class ProfileScreen extends StatelessWidget {
                   Text(loc.t('seller_prompt_subtitle')),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: () => _showActivateSellerDialog(context),
+                    onPressed: () => _showActivateSellerDialog(context, loc),
                     child: Text(loc.t('activate_seller')),
                   ),
                 ],
@@ -354,6 +340,49 @@ class ProfileScreen extends StatelessWidget {
                 );
               },
             ),
+
+            // Bandeja de Ventas Recibidas (para atender transferencias y chatear con compradores)
+            const SizedBox(height: 28),
+            Text(
+              loc.t('my_sales'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            StreamBuilder<List<OrderModel>>(
+              stream: orderService.getSellerOrdersStream(user.uid),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: CircularProgressIndicator(),
+                    ),
+                  );
+                }
+
+                final sales = snapshot.data ?? [];
+                if (sales.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text(loc.t('no_sales')),
+                  );
+                }
+
+                return Column(
+                  children: sales
+                      .map(
+                        (order) => _buildOrderCard(
+                          context: context,
+                          order: order,
+                          loc: loc,
+                          currencyFormat: currencyFormat,
+                          showBuyerName: true,
+                        ),
+                      )
+                      .toList(),
+                );
+              },
+            ),
           ],
 
           // Historial de compras en tiempo real (visible para compradores y vendedores)
@@ -384,107 +413,152 @@ class ProfileScreen extends StatelessWidget {
               }
 
               return Column(
-                children: orders.map((order) {
-                  final shortId = order.id.length >= 8
-                      ? order.id.substring(0, 8).toUpperCase()
-                      : order.id.toUpperCase();
-                  final dateStr =
-                      DateFormat('dd/MM/yyyy · HH:mm').format(order.createdAt);
-                  final isPaid = order.paymentStatus == 'paid';
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(16),
-                    decoration: AppTheme.platinumCardDecoration(radius: 18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              '#$shortId',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w800),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: (isPaid ? Colors.green : Colors.orange)
-                                    .withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                isPaid
-                                    ? loc.t('status_paid')
-                                    : loc.t('status_pending'),
-                                style: TextStyle(
-                                  color: isPaid
-                                      ? Colors.green
-                                      : Colors.orange[800],
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '$dateStr · ${order.items.length} ${loc.t('items_count')}'
-                          '${order.paymentDetails != null ? ' · ${order.paymentDetails}' : ''}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        if (order.transactionId != null) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            '${loc.t('tx_id_label')}: ${order.transactionId}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                order.shippingAddress,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              '${currencyFormat.format(order.total)} MXN',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 14,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
+                children: orders
+                    .map(
+                      (order) => _buildOrderCard(
+                        context: context,
+                        order: order,
+                        loc: loc,
+                        currencyFormat: currencyFormat,
+                      ),
+                    )
+                    .toList(),
               );
             },
           ),
         ],
+      ),
+    );
+  }
+
+  /// Tarjeta interactiva de pedido (usada en Mis Compras y Ventas Recibidas) que abre `OrderDetailScreen`.
+  Widget _buildOrderCard({
+    required BuildContext context,
+    required OrderModel order,
+    required LocaleProvider loc,
+    required NumberFormat currencyFormat,
+    bool showBuyerName = false,
+  }) {
+    final shortId = order.id.length >= 8
+        ? order.id.substring(0, 8).toUpperCase()
+        : order.id.toUpperCase();
+    final dateStr = DateFormat('dd/MM/yyyy · HH:mm').format(order.createdAt);
+    final isPaid = order.paymentStatus == 'paid';
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => OrderDetailScreen(initialOrder: order),
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: AppTheme.platinumCardDecoration(radius: 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      '#$shortId',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: AppColors.textSecondary,
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: (isPaid ? Colors.green : Colors.orange)
+                        .withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    isPaid ? loc.t('status_paid') : loc.t('status_pending'),
+                    style: TextStyle(
+                      color: isPaid ? Colors.green : Colors.orange[800],
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '$dateStr · ${order.items.length} ${loc.t('items_count')}'
+              '${order.paymentDetails != null ? ' · ${order.paymentDetails}' : ''}',
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            if (showBuyerName) ...[
+              const SizedBox(height: 4),
+              Text(
+                '${loc.t('buyer_label')}: ${order.buyerName}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+            if (order.transactionId != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                '${loc.t('tx_id_label')}: ${order.transactionId}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    order.shippingAddress,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  '${currencyFormat.format(order.total)} MXN',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
