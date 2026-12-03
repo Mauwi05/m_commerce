@@ -13,9 +13,9 @@ import '../services/image_cutout_service.dart';
 import '../services/serper_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_app_bar_title.dart';
+import '../widgets/cart_action_icon.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/logout_button.dart';
-import 'cart_screen.dart';
 
 /// Estudio de Diseño 3D: permite buscar estampados con Serper.dev o subir imágenes propias,
 /// quitarles el fondo automáticamente, aplicar acabado tipo vector/serigrafía y probarlos
@@ -28,34 +28,54 @@ class CustomLabScreen extends StatefulWidget {
 }
 
 class _CustomLabScreenState extends State<CustomLabScreen> {
+  // Controlador del texto que escribe el usuario para buscar ideas de estampados.
   final _promptController = TextEditingController();
+  // Selector de archivos/galería para subir diseños propios desde el teléfono o PC.
   final _picker = ImagePicker();
+  // Servicios externos: subida de captura 3D (Cloudinary), búsqueda visual (Serper) y recorte de fondo.
   final _cloudinaryService = CloudinaryService();
   final _serperService = SerperService();
   final _cutoutService = ImageCutoutService();
-  final GlobalKey _canvasKey = GlobalKey(); // Captura PNG del mockup 3D + estampado
+  // Llave vinculada al `RepaintBoundary` para convertir el mockup 3D con el diseño en una imagen PNG.
+  final GlobalKey _canvasKey = GlobalKey();
 
+  // Constantes de referencia para identificar cuándo usar el render 3D oscuro o blanco nativo.
   static const Color _darkShirtColor = Color(0xFF18181B);
   static const Color _whiteShirtColor = Color(0xFFFFFFFF);
 
+  // Color actual de la prenda seleccionado por el usuario.
   Color _garmentColor = _darkShirtColor;
-  bool _isBackView = false; // false = Frente, true = Espalda
+  // Vista actual del mockup 3D: `false` = Frente, `true` = Espalda.
+  bool _isBackView = false;
+  // Talla seleccionada que se enviará al carrito junto con la prenda personalizada.
   String _selectedSize = 'Oversize';
+  // Tamaño actual en píxeles lógicos del diseño estampado sobre la playera.
   double _printScale = 115;
-  double _baseScaleOnGesture = 115; // Escala inicial al iniciar gesto de pellizco con 2 dedos
+  // Guarda el tamaño que tenía el diseño justo al empezar un gesto de pellizco con 2 dedos.
+  double _baseScaleOnGesture = 115;
+  // Desplazamiento (X, Y) del diseño respecto al centro del pecho o espalda.
   Offset _printOffset = const Offset(0, -10);
-  bool _showEditFrame = true; // Muestra/oculta el recuadro de edición con círculos en las esquinas
+  // Controla si se dibuja en pantalla el recuadro guía con los 4 círculos de esquina.
+  bool _showEditFrame = true;
 
-  // Controles de recorte de fondo y vectorizado
+  // Interruptor para activar/desactivar la eliminación automática del fondo exterior.
   bool _removeBackground = true;
+  // Interruptor para activar/desactivar el realce de contraste/tonos tipo serigrafía vectorial.
   bool _vectorEffect = true;
+  // Tolerancia de distancia de color (20..85) usada por el algoritmo Flood-Fill al recortar el fondo.
   double _cutoutTolerance = 46.0;
 
+  // Lista de miniaturas devueltas por la última búsqueda en Serper.dev.
   List<SerperImageResult> _searchResults = [];
+  // Resultado de búsqueda elegido actualmente (sirve de respaldo si falla la descarga de bytes).
   SerperImageResult? _selectedResult;
-  int _searchPage = 1; // Página actual de resultados para cargar nuevas opciones sin repetir
-  Uint8List? _rawDesignBytes; // Bytes originales de la imagen elegida
-  Uint8List? _processedPrintBytes; // Bytes ya sin fondo y/o vectorizados
+  // Número de página actual en Serper para cargar lotes nuevos al tocar "Otras opciones".
+  int _searchPage = 1;
+  // Bytes originales sin modificar de la imagen actual (para poder reprocesarla al mover sliders/switches).
+  Uint8List? _rawDesignBytes;
+  // Bytes PNG ya procesados (sin fondo y/o vectorizados) que se pintan sobre la playera 3D.
+  Uint8List? _processedPrintBytes;
+  // Banderas de carga para mostrar indicadores visuales sin congelar la interfaz.
   bool _isSearching = false;
   bool _isProcessingDesign = false;
   bool _isSaving = false;
@@ -354,7 +374,6 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
   @override
   Widget build(BuildContext context) {
     final loc = context.watch<LocaleProvider>();
-    final cartCount = context.watch<CartProvider>().itemCount;
     final hasDesign = _processedPrintBytes != null || _selectedResult != null;
 
     return Scaffold(
@@ -362,24 +381,10 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
         title: BrandAppBarTitle(
           title: loc.t('lab_title'),
         ),
-        actions: [
-          IconButton(
-            tooltip: loc.t('cart_title'),
-            icon: Badge(
-              isLabelVisible: cartCount > 0,
-              label: Text('$cartCount'),
-              backgroundColor: AppColors.dropAccent,
-              child: const Icon(Icons.shopping_bag_outlined),
-            ),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const CartScreen()),
-              );
-            },
-          ),
-          const LogoutButton(),
-          const SizedBox(width: 8),
+        actions: const [
+          CartActionIcon(),
+          LogoutButton(),
+          SizedBox(width: 8),
         ],
       ),
       body: SingleChildScrollView(

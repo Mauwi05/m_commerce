@@ -7,11 +7,13 @@ import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import '../services/order_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/payment_status_badge.dart';
 import 'order_chat_screen.dart';
 
 /// Pantalla de detalle completo de una compra o venta, con acceso directo al Chat en vivo
 /// y confirmación de pago por transferencia para vendedores.
 class OrderDetailScreen extends StatelessWidget {
+  // Datos iniciales del pedido recibidos al tocar la tarjeta (mientras el Stream escucha cambios en vivo).
   final OrderModel initialOrder;
 
   const OrderDetailScreen({super.key, required this.initialOrder});
@@ -32,14 +34,12 @@ class OrderDetailScreen extends StatelessWidget {
       initialData: initialOrder,
       builder: (context, snapshot) {
         final order = snapshot.data ?? initialOrder;
-        final isPaid = order.paymentStatus == 'paid';
+        final isPaid = order.isPaid;
         final isSellerViewing = currentUser != null &&
             currentUser.uid != order.buyerId &&
             order.sellerIds.contains(currentUser.uid);
 
-        final shortId = order.id.length >= 8
-            ? order.id.substring(0, 8).toUpperCase()
-            : order.id.toUpperCase();
+        final shortId = order.shortFolio;
         final dateStr =
             DateFormat('dd/MM/yyyy · HH:mm').format(order.createdAt);
 
@@ -67,27 +67,7 @@ class OrderDetailScreen extends StatelessWidget {
                               .titleLarge
                               ?.copyWith(fontWeight: FontWeight.w800),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: (isPaid ? Colors.green : Colors.orange)
-                                .withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            isPaid
-                                ? loc.t('status_paid')
-                                : loc.t('status_pending'),
-                            style: TextStyle(
-                              color: isPaid ? Colors.green : Colors.orange[800],
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
+                        PaymentStatusBadge(isPaid: isPaid, fontSize: 12),
                       ],
                     ),
                     const SizedBox(height: 8),

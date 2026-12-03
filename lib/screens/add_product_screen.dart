@@ -9,7 +9,7 @@ import '../services/cloudinary_service.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
 
-/// Formulario para que un vendedor suba fotos a Cloudinary y publique productos en Firestore.
+/// Formulario bilingüe para que un vendedor suba fotos a Cloudinary y publique productos en Firestore.
 class AddProductScreen extends StatefulWidget {
   const AddProductScreen({super.key});
 
@@ -18,23 +18,34 @@ class AddProductScreen extends StatefulWidget {
 }
 
 class _AddProductScreenState extends State<AddProductScreen> {
+  // Llave del formulario para ejecutar validaciones de nombre, descripción, precio y stock.
   final _formKey = GlobalKey<FormState>();
+  // Controladores de texto para capturar los datos escritos por el vendedor.
   final _titleController = TextEditingController();
   final _descController = TextEditingController();
   final _priceController = TextEditingController();
   final _stockController = TextEditingController(text: '10');
 
+  // Servicios de nube (Cloudinary para la foto y Firestore para los metadatos) y selector de galería.
   final _cloudinaryService = CloudinaryService();
   final _productService = ProductService();
   final _picker = ImagePicker();
 
+  // Archivo seleccionado desde galería o explorador de archivos.
   XFile? _pickedImage;
+  // Bytes en memoria de la foto elegida (permite previsualizar con `Image.memory` tanto en Web como en Android).
   Uint8List? _imageBytes;
+  // Categoría seleccionada actualmente en los `ChoiceChip`.
   String _selectedCategory = 'ropa';
+  // Catálogo canónico de tallas en orden estricto de menor a mayor + Oversize.
   final List<String> _availableSizes = ['S', 'M', 'L', 'XL', 'Oversize'];
+  // Conjunto de tallas marcadas como disponibles para esta prenda.
   final Set<String> _selectedSizes = {'S', 'M', 'L', 'XL', 'Oversize'};
+  // Si es `true`, el producto aparecerá en la pestaña Exclusivos con vigencia de 72 horas.
   bool _isDrop = false;
+  // Bandera informativa para indicar si el artículo admite personalización.
   bool _isCustomizable = false;
+  // Bloquea el botón de envío y muestra un spinner mientras sube la imagen y guarda en Firestore.
   bool _isSubmitting = false;
 
   @override
@@ -63,17 +74,19 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   /// Valida el formulario, sube la foto a Cloudinary y crea el documento en Firestore.
   Future<void> _publishProduct() async {
+    final loc = context.read<LocaleProvider>();
     if (!_formKey.currentState!.validate()) return;
+
     if (_pickedImage == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Selecciona una foto para el producto')),
+        SnackBar(content: Text(loc.t('photo_required_msg'))),
       );
       return;
     }
 
     if (_selectedCategory == 'ropa' && _selectedSizes.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Selecciona al menos una talla')),
+        SnackBar(content: Text(loc.t('min_one_size_msg'))),
       );
       return;
     }
@@ -116,7 +129,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Producto publicado correctamente')),
+          SnackBar(content: Text(loc.t('product_published_msg'))),
         );
         Navigator.pop(context);
       }
@@ -124,7 +137,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al publicar: $e'),
+            content: Text('Error: $e'),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -139,7 +152,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     final loc = context.watch<LocaleProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Nuevo Producto')),
+      appBar: AppBar(title: Text(loc.t('new_product_title'))),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Form(
@@ -160,18 +173,20 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   clipBehavior: Clip.antiAlias,
                   child: _imageBytes != null
                       ? Image.memory(_imageBytes!, fit: BoxFit.cover)
-                      : const Column(
+                      : Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.add_photo_alternate_outlined,
                               size: 40,
                               color: AppColors.textSecondary,
                             ),
-                            SizedBox(height: 8),
+                            const SizedBox(height: 8),
                             Text(
-                              'Toca para subir foto del producto',
-                              style: TextStyle(color: AppColors.textSecondary),
+                              loc.t('tap_upload_photo'),
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                           ],
                         ),
@@ -180,21 +195,22 @@ class _AddProductScreenState extends State<AddProductScreen> {
               const SizedBox(height: 20),
               TextFormField(
                 controller: _titleController,
-                decoration: const InputDecoration(
-                  hintText: 'Nombre del producto (ej. Hoodie Oversize)',
+                decoration: InputDecoration(
+                  hintText: loc.t('product_name_hint'),
                 ),
-                validator: (v) =>
-                    v == null || v.trim().isEmpty ? 'Ingresa un nombre' : null,
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? loc.t('name_required')
+                    : null,
               ),
               const SizedBox(height: 14),
               TextFormField(
                 controller: _descController,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  hintText: 'Descripción, materiales, detalles...',
+                decoration: InputDecoration(
+                  hintText: loc.t('product_desc_hint'),
                 ),
                 validator: (v) => v == null || v.trim().isEmpty
-                    ? 'Ingresa una descripción'
+                    ? loc.t('desc_required')
                     : null,
               ),
               const SizedBox(height: 14),
@@ -204,12 +220,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     child: TextFormField(
                       controller: _priceController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        hintText: 'Precio (MXN)',
+                      decoration: InputDecoration(
+                        hintText: loc.t('price_mxn_hint'),
                       ),
                       validator: (v) {
                         if (v == null || double.tryParse(v) == null) {
-                          return 'Precio inválido';
+                          return loc.t('invalid_price');
                         }
                         return null;
                       },
@@ -220,12 +236,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     child: TextFormField(
                       controller: _stockController,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        hintText: 'Stock',
+                      decoration: InputDecoration(
+                        hintText: loc.t('stock_hint'),
                       ),
                       validator: (v) {
                         if (v == null || int.tryParse(v) == null) {
-                          return 'Stock inválido';
+                          return loc.t('invalid_stock');
                         }
                         return null;
                       },
@@ -235,7 +251,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               ),
               const SizedBox(height: 20),
               Text(
-                'Categoría',
+                loc.t('category_label'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 10),
@@ -267,7 +283,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               if (_selectedCategory == 'ropa') ...[
                 const SizedBox(height: 20),
                 Text(
-                  'Tallas disponibles',
+                  loc.t('available_sizes_label'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 10),
@@ -299,16 +315,16 @@ class _AddProductScreenState extends State<AddProductScreen> {
               const SizedBox(height: 16),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Publicar como Drop (Edición Limitada)'),
-                subtitle: const Text('Activo durante 72 horas con insignia Drop'),
+                title: Text(loc.t('publish_as_drop')),
+                subtitle: Text(loc.t('publish_as_drop_sub')),
                 activeThumbColor: AppColors.dropAccent,
                 value: _isDrop,
                 onChanged: (val) => setState(() => _isDrop = val),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Habilitar para Custom Lab'),
-                subtitle: const Text('Permite estampar diseños IA sobre esta prenda'),
+                title: Text(loc.t('enable_custom_lab')),
+                subtitle: Text(loc.t('enable_custom_lab_sub')),
                 activeThumbColor: AppColors.aiAccent,
                 value: _isCustomizable,
                 onChanged: (val) => setState(() => _isCustomizable = val),
@@ -325,7 +341,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Publicar Producto'),
+                    : Text(loc.t('publish_btn')),
               ),
             ],
           ),

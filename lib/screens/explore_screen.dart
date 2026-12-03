@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/product_model.dart';
-import '../providers/cart_provider.dart';
 import '../providers/locale_provider.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_app_bar_title.dart';
+import '../widgets/cart_action_icon.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/logout_button.dart';
 import '../widgets/product_card.dart';
-import 'cart_screen.dart';
 import 'product_detail_screen.dart';
 
 /// Pantalla principal del catálogo en tiempo real con Hero Banner, filtros y acceso al carrito.
 class ExploreScreen extends StatefulWidget {
+  // Callback recibido desde `HomeScreen` para saltar directo a la pestaña de Drops (índice 1).
   final VoidCallback onGoToDrops;
 
   const ExploreScreen({super.key, required this.onGoToDrops});
@@ -23,13 +23,14 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
+  // Servicio que provee el stream en vivo de la colección `products` en Firestore.
   final _productService = ProductService();
+  // Categoría activa en las píldoras de filtro ('todo' muestra todas sin filtrar).
   String _selectedCategory = 'todo';
 
   @override
   Widget build(BuildContext context) {
     final loc = context.watch<LocaleProvider>();
-    final cartCount = context.watch<CartProvider>().itemCount;
 
     final categories = [
       {'id': 'todo', 'label': loc.t('cat_all')},
@@ -71,21 +72,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ),
             ),
           ),
-          IconButton(
-            tooltip: loc.t('cart_title'),
-            icon: Badge(
-              isLabelVisible: cartCount > 0,
-              label: Text('$cartCount'),
-              backgroundColor: AppColors.dropAccent,
-              child: const Icon(Icons.shopping_bag_outlined),
-            ),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const CartScreen()),
-              );
-            },
-          ),
+          const CartActionIcon(),
           const LogoutButton(),
           const SizedBox(width: 8),
         ],

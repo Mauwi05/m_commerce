@@ -3,11 +3,14 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
-/// Servicio para subir imágenes (productos y avatares) a Cloudinary vía API REST.
+/// Servicio para subir imágenes (productos, avatares y diseños 3D) a Cloudinary vía API REST.
 class CloudinaryService {
+  // Nombre único de tu cuenta Cloud en Cloudinary.
   static const String _cloudName = 'wi5mei7f';
+  // Nombre del Upload Preset "Unsigned" configurado en Cloudinary para permitir subidas desde la app.
   static const String _uploadPreset = 'm_commerce_uploads';
 
+  // Endpoint oficial de carga de imágenes de la API v1.1 de Cloudinary.
   Uri get _uploadUri =>
       Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload');
 

@@ -17,12 +17,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  // Índice de la pestaña activa actualmente (0: Explorar, 1: Drops, 2: Estudio 3D, 3: Perfil).
   int _currentIndex = 0;
 
   @override
   Widget build(BuildContext context) {
     final loc = context.watch<LocaleProvider>();
 
+    // Lista ordenada de las 4 pantallas principales que viven dentro de `IndexedStack`.
     final screens = [
       ExploreScreen(
         onGoToDrops: () => setState(() => _currentIndex = 1),

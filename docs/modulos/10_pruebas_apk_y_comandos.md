@@ -7,7 +7,7 @@ Documenta las pruebas automatizadas del proyecto, la configuración nativa de An
 
 | Archivo | Propósito |
 | :--- | :--- |
-| `test/widget_test.dart` | Suite de pruebas unitarias y de widgets (`ProductModel.sortSizes`, `CartProvider`, `LocaleProvider` y `BrandAppBarTitle`). |
+| `test/widget_test.dart` | Suite de 7 pruebas unitarias y de widgets (`ProductModel.sortSizes`, `CartProvider`, `OrderModel`, `OrderMessageModel`, `LocaleProvider`, `BrandAppBarTitle`, `PaymentStatusBadge` y `CartActionIcon`). |
 | `lib/config/api_keys.example.dart` | Plantilla segura versionada en Git para configurar `lib/config/api_keys.dart`. |
 | `android/app/src/main/AndroidManifest.xml` | Define el nombre `M-Commerce`, el permiso `INTERNET` para Release y el `<queries>` `https` para `url_launcher` (Android 11+). |
 | `android/app/src/main/res/mipmap-*/` | Íconos de lanzador clásicos y adaptativos (`mipmap-anydpi-v26/ic_launcher.xml` con fondo `#F5F5F5`). |

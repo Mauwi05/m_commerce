@@ -12,6 +12,7 @@ import '../providers/locale_provider.dart';
 import '../services/order_service.dart';
 import '../services/paypal_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/payment_status_badge.dart';
 import 'order_chat_screen.dart';
 
 /// Pantalla de cierre de compra con soporte para PayPal Sandbox, tarjetas guardadas
@@ -24,19 +25,27 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
+  // Llave del formulario para validar que dirección y teléfono no vayan vacíos.
   final _formKey = GlobalKey<FormState>();
+  // Servicios para guardar el pedido atómico, procesar PayPal y leer tarjetas guardadas.
   final _orderService = OrderService();
   final _paypalService = PayPalService();
   final _firestore = FirebaseFirestore.instance;
 
+  // Controladores autocompletados con la dirección y teléfono guardados en el perfil del usuario.
   late final TextEditingController _addressController;
   late final TextEditingController _phoneController;
 
+  // Método de pago elegido actualmente ('paypal', 'card' o 'transfer').
   String _paymentMethod = 'paypal';
+  // Indica si se está creando/verificando la orden para deshabilitar el botón y mostrar carga.
   bool _isProcessing = false;
 
+  // Lista de tarjetas enmascaradas descargadas desde `users/{uid}/cards`.
   List<Map<String, dynamic>> _savedCards = [];
+  // ID del documento de la tarjeta seleccionada cuando `_paymentMethod == 'card'`.
   String? _selectedCardId;
+  // Indica si aún se están consultando las tarjetas guardadas en Firestore.
   bool _loadingCards = true;
 
   @override
@@ -452,8 +461,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     required OrderModel order,
     required LocaleProvider loc,
   }) async {
-    final isPaid = order.paymentStatus == 'paid';
-    final orderId = order.id;
+    final isPaid = order.isPaid;
     final transactionId = order.transactionId;
 
     await showDialog(
@@ -485,22 +493,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: (isPaid ? Colors.green : Colors.orange)
-                    .withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                isPaid ? loc.t('status_paid') : loc.t('status_pending'),
-                style: TextStyle(
-                  color: isPaid ? Colors.green : Colors.orange[800],
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12,
-                ),
-              ),
-            ),
+            PaymentStatusBadge(isPaid: isPaid, fontSize: 12),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -511,7 +504,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Column(
                 children: [
                   Text(
-                    '${loc.t('order_id_label')}: #${orderId.substring(0, 8).toUpperCase()}',
+                    '${loc.t('order_id_label')}: #${order.shortFolio}',
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 13,

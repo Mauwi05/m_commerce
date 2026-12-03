@@ -9,7 +9,10 @@ Centraliza la identidad visual minimalista de la aplicación (colores, tipograf�
 | :--- | :--- |
 | `lib/theme/app_theme.dart` | Define `AppColors` (incluyendo tonos **Gris Platinado**), `AppTheme.platinumCardDecoration`, `AppTheme.editorialTitle` y `AppTheme.lightTheme`. |
 | `lib/widgets/glass_container.dart` | Contenedor reutilizable con desenfoque (*glassmorphism*) para barras flotantes y badges. |
-| `lib/widgets/product_card.dart` | Tarjeta vertical 3:4 en acabado platinado con marco blanco y cápsula oscura de precio. |
+| `lib/widgets/product_card.dart` | Tarjeta vertical 3:4 en acabado platinado con marco blanco, `memCacheWidth` y cápsula oscura de precio. |
+| `lib/widgets/brand_app_bar_title.dart` | Encabezado reutilizable que muestra el isotipo transparente junto al título de cada sección. |
+| `lib/widgets/cart_action_icon.dart` | Botón del carrito con `Badge` reactivo aislado para evitar reconstrucciones innecesarias en pantallas completas. |
+| `lib/widgets/payment_status_badge.dart` | Insignia reutilizable que muestra `Pagado` (verde) o `Pago pendiente` (naranja) traducido dinámicamente. |
 | `lib/widgets/logout_button.dart` | Botón reutilizable de cierre de sesión con modal de confirmación traducido con `LocaleProvider`. |
 
 ## Detalle técnico

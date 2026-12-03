@@ -10,7 +10,9 @@ import 'glass_container.dart';
 /// Tarjeta de producto en formato vertical con acabado Gris Platinado.
 /// Muestra foto en caché, insignia de Drop (si aplica), título, tienda y cápsula de precio.
 class ProductCard extends StatelessWidget {
+  // Datos completos del producto que se van a renderizar en la tarjeta.
   final ProductModel product;
+  // Función callback que se ejecuta al tocar la tarjeta (abre `ProductDetailScreen`).
   final VoidCallback onTap;
 
   const ProductCard({

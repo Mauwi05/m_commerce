@@ -27,5 +27,9 @@ Implementa el flujo completo de compra del Marketplace: consulta detallada con t
    - Al pulsar **"Verificar pago"**, `captureOrder` confirma `COMPLETED` con PayPal y guarda el `transactionId` real con estatus `paid`.
 2. **Tarjetas guardadas seguras (`users/{uid}/cards`)**:
    - Detecta automáticamente la red (`Visa`, `Mastercard`, `Amex`) y almacena únicamente metadatos no sensibles (`brand`, `last4`, `expiry`, `holderName`), nunca el número completo ni el CVV.
-3. **Compra atómica (`OrderService.createOrder`)**:
-   - Ejecuta un `WriteBatch` en Firestore que inserta el pedido en `orders` y descuenta `FieldValue.increment(-item.quantity)` en `products`.
+3. **Transferencia Bancaria + Chat Bidireccional (`ChatService` + `OrderChatScreen`)**:
+   - Se eliminó el pago contra entrega para priorizar métodos trazables (`PayPal`, `Tarjeta` y `Transferencia`).
+   - Al confirmar por transferencia, `OrderService.createOrder` inserta atómicamente en `orders/{id}/messages` un **mensaje automático de compra** solicitando la cuenta/CLABE al vendedor y ofrece un botón inmediato para abrir el chat.
+   - El vendedor recibe el pedido en **Ventas Recibidas**, responde con sus datos bancarios y confirma el pago con `markOrderAsPaid`, actualizando `PaymentStatusBadge` a **Pagado** en vivo.
+4. **Compra atómica (`OrderService.createOrder`)**:
+   - Ejecuta un `WriteBatch` en Firestore que inserta el pedido en `orders` (incluyendo `sellerIds`), descuenta `FieldValue.increment(-item.quantity)` en `products` y registra el mensaje inicial si aplica.

@@ -2,11 +2,17 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// Modelo ligero para cada mensaje dentro del chat de un pedido (`orders/{orderId}/messages`).
 class OrderMessageModel {
+  // ID único del mensaje en Firestore.
   final String id;
+  // UID del remitente (comprador o vendedor) para saber de qué lado alinear la burbuja.
   final String senderId;
+  // Nombre o nombre de tienda que aparece arriba del mensaje recibido.
   final String senderName;
+  // Contenido de texto del mensaje enviado.
   final String text;
+  // `true` cuando fue generado automáticamente por el sistema al confirmar una transferencia.
   final bool isAuto;
+  // Fecha y hora de envío para ordenar la conversación y mostrar la hora (`HH:mm`).
   final DateTime createdAt;
 
   OrderMessageModel({

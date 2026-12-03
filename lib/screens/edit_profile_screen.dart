@@ -17,15 +17,19 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
+  // Llave del formulario para validar que el nombre no quede en blanco.
   final _formKey = GlobalKey<FormState>();
+  // Selector de imágenes para elegir una nueva foto de perfil desde galería.
   final _picker = ImagePicker();
 
+  // Controladores precargados en `initState` con los valores actuales del usuario.
   late final TextEditingController _nameController;
   late final TextEditingController _phoneController;
   late final TextEditingController _addressController;
   late final TextEditingController _bioController;
   late final TextEditingController _storeNameController;
 
+  // Archivo e imagen en bytes de la nueva foto elegida antes de subirla a Cloudinary.
   XFile? _pickedImage;
   Uint8List? _imageBytes;
 

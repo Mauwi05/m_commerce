@@ -5,7 +5,9 @@ import '../config/api_keys.dart';
 
 /// Datos iniciales al crear una orden de cobro en PayPal Sandbox.
 class PayPalOrderInit {
+  // ID de orden generado por PayPal (ej. `5O190127TN364715T`), necesario luego para capturar el pago.
   final String orderId;
+  // Enlace web seguro donde el comprador inicia sesión en PayPal y autoriza el cargo.
   final String approveUrl;
 
   PayPalOrderInit({required this.orderId, required this.approveUrl});
@@ -13,8 +15,11 @@ class PayPalOrderInit {
 
 /// Resultado al capturar (confirmar) una orden previamente autorizada por el comprador en PayPal.
 class PayPalCaptureResult {
+  // `true` únicamente cuando PayPal responde con estatus `COMPLETED`.
   final bool isCompleted;
+  // ID definitivo de la transacción financiera cobrada en PayPal.
   final String? transactionId;
+  // Texto de estado devuelto por la API de PayPal (`COMPLETED`, `NOT_APPROVED`, etc.).
   final String status;
 
   PayPalCaptureResult({
@@ -26,6 +31,7 @@ class PayPalCaptureResult {
 
 /// Servicio de integración con la API REST v2 de PayPal (entorno Sandbox).
 class PayPalService {
+  // URL base del servidor de pruebas (Sandbox) de PayPal REST API.
   static const String _baseUrl = 'https://api-m.sandbox.paypal.com';
 
   /// Obtiene un token OAuth2 temporal usando Client ID y Secret.

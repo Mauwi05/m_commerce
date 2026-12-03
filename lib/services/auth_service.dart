@@ -7,8 +7,11 @@ import '../models/user_model.dart';
 
 /// Servicio encargado de hablar directamente con Firebase Auth, Google Sign-In y la colección `users`.
 class AuthService {
+  // Cliente de autenticación de Firebase (maneja tokens, sesiones y contraseñas).
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  // Cliente de base de datos NoSQL Cloud Firestore (donde vive la colección `users`).
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  // Bandera para asegurar que `GoogleSignIn.instance.initialize()` solo se llame una vez en móvil.
   bool _isGoogleSignInInitialized = false;
 
   /// Escucha en tiempo real cambios en la sesión de Firebase Auth.

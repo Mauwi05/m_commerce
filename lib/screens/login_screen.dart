@@ -14,7 +14,9 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  // Llave global para disparar todas las validaciones (`validator`) del formulario a la vez.
   final _formKey = GlobalKey<FormState>();
+  // Controladores que leen lo que el usuario escribe en cada caja de texto.
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();

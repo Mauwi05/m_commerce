@@ -11,6 +11,7 @@ import '../services/product_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_app_bar_title.dart';
 import '../widgets/logout_button.dart';
+import '../widgets/payment_status_badge.dart';
 import 'add_product_screen.dart';
 import 'edit_profile_screen.dart';
 import 'order_detail_screen.dart';
@@ -439,11 +440,8 @@ class ProfileScreen extends StatelessWidget {
     required NumberFormat currencyFormat,
     bool showBuyerName = false,
   }) {
-    final shortId = order.id.length >= 8
-        ? order.id.substring(0, 8).toUpperCase()
-        : order.id.toUpperCase();
+    final shortId = order.shortFolio;
     final dateStr = DateFormat('dd/MM/yyyy · HH:mm').format(order.createdAt);
-    final isPaid = order.paymentStatus == 'paid';
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -482,25 +480,7 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: (isPaid ? Colors.green : Colors.orange)
-                        .withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    isPaid ? loc.t('status_paid') : loc.t('status_pending'),
-                    style: TextStyle(
-                      color: isPaid ? Colors.green : Colors.orange[800],
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                PaymentStatusBadge(isPaid: order.isPaid),
               ],
             ),
             const SizedBox(height: 6),

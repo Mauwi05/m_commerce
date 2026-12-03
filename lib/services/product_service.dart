@@ -3,8 +3,10 @@ import '../models/product_model.dart';
 
 /// Servicio que administra la colección `products` en Cloud Firestore en tiempo real.
 class ProductService {
+  // Instancia singleton de la base de datos Cloud Firestore.
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+  // Referencia tipada a la colección raíz `products`.
   CollectionReference<Map<String, dynamic>> get _productsRef =>
       _firestore.collection('products');
 

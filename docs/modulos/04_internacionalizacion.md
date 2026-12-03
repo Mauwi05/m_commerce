@@ -14,10 +14,12 @@ Permite alternar toda la interfaz entre español (**ES**) e inglés (**EN**) en 
 | `lib/screens/home_screen.dart` | Traduce pestañas y etiquetas de la barra flotante. |
 | `lib/screens/profile_screen.dart` | Traduce perfil, panel de vendedor y textos de publicaciones. |
 | `lib/screens/edit_profile_screen.dart` | Traduce campos y mensajes del formulario de edición de perfil. |
+| `lib/screens/add_product_screen.dart` | Traduce todo el formulario de publicación de productos, validaciones y switches de Drop/Custom Lab. |
 | `lib/screens/product_detail_screen.dart` | Traduce stock, selección de talla, descripción y botón de agregar al carrito. |
 | `lib/screens/cart_screen.dart` | Traduce estados vacíos, etiquetas de talla, subtotales y botón de ir al pago. |
-| `lib/screens/checkout_screen.dart` | Traduce datos de envío, métodos de pago, resumen del pedido y confirmación con folio. |
-| `lib/widgets/product_card.dart` | Traduce la insignia de edición limitada (`EXCLUSIVO` / `LIMITED`). |
+| `lib/screens/checkout_screen.dart` | Traduce datos de envío, PayPal, tarjetas, transferencia con aviso automático y confirmación. |
+| `lib/screens/order_detail_screen.dart` y `order_chat_screen.dart` | Traducen detalle de compra/venta, confirmación de pago recibido y chat en vivo. |
+| `lib/widgets/product_card.dart` y `payment_status_badge.dart` | Traducen la insignia `EXCLUSIVO` / `LIMITED` y el estado `Pagado` / `Paid`. |
 | `lib/widgets/logout_button.dart` | Traduce tooltip, título, mensaje y acciones del modal de cierre de sesión. |
 
 ## Funcionamiento interno

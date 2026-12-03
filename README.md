@@ -2,23 +2,25 @@
 
 Aplicación móvil y web de comercio electrónico multi-vendedor desarrollada con **Flutter**, **Firebase**, **Cloudinary**, **Serper.dev** y **PayPal REST API (Sandbox)**.
 
-Combina un catálogo multi-categoría en tiempo real (Moda, Tecnología, Videojuegos, Juguetes, Joyería y Accesorios) con lanzamientos de edición limitada (**Drops** con cuenta regresiva en vivo) y un **Estudio de Diseño 3D** para personalizar prendas quitando fondos automáticamente.
+Combina un catálogo multi-categoría en tiempo real (Moda, Tecnología, Videojuegos, Juguetes, Joyería y Accesorios) con lanzamientos de edición limitada (**Drops** con cuenta regresiva en vivo), un **Estudio de Diseño 3D** con manipulación táctil directa y un sistema de **Chat en Tiempo Real Comprador ↔ Vendedor** integrado a los pedidos.
 
 ---
 
 ## Características Principales
 
-- **Autenticación Multiplataforma (Web + Android):** Registro e inicio de sesión con Correo/Contraseña y Google Sign-In (`v7.x`), con cierre de sesión completo y limpieza de caché de cuenta.
-- **Marketplace Multi-Vendedor en Tiempo Real:** Cualquier comprador puede activar su **Modo Vendedor** desde su perfil, subir productos con fotografía a **Cloudinary** y publicarlos al instante en **Cloud Firestore**.
+- **Autenticación Multiplataforma (Web + Android):** Registro e inicio de sesión bilingüe con Correo/Contraseña y Google Sign-In (`v7.x`), con cierre de sesión completo y limpieza de caché de cuenta.
+- **Marketplace Multi-Vendedor en Tiempo Real:** Cualquier usuario puede activar su **Modo Vendedor** desde su perfil, subir productos con fotografía a **Cloudinary** y administrar tanto sus publicaciones como su bandeja de **Ventas Recibidas** en **Cloud Firestore**.
 - **Drops Exclusivos:** Pestaña dedicada a lanzamientos limitados (72 h) con temporizador regresivo en vivo (`DDd : HHh : MMm : SSs`) e indicador de stock restante.
 - **Estudio de Diseño 3D (Custom Lab):**
   - Mockup 3D realista de frente y espalda con 7 colores modulados que conservan pliegues y costuras reales.
-  - Buscador visual de ilustraciones y stickers vía **Serper.dev** (con paginación *"Otras opciones"* y filtro anti-mockups) o carga desde galería.
-  - Algoritmo propio en `dart:ui` (*Border Flood-Fill*) para **quitar fondos automáticamente** (blancos, sólidos o cuadrículas PNG) y aplicar **acabado Vector / Serigrafía**.
-- **Carrito y Checkout con Pasarela de Pago:**
-  - Control reactivo de inventario por talla (`S`, `M`, `L`, `XL`, `Oversize`) y actualización atómica de stock en Firestore mediante `WriteBatch`.
-  - Integración real con **PayPal Sandbox**, registro seguro de tarjetas enmascaradas y **Transferencia bancaria con Chat en Tiempo Real Comprador ↔ Vendedor** (envía aviso automático de compra para compartir CLABE y confirmar pago).
-- **Interfaz Bilingüe (ES / EN) y Acabado Gris Platinado:** Cambio instantáneo entre Español e Inglés en toda la aplicación, tarjetas platinadas, barra flotante *glassmorphism* y caché optimizada de imágenes (`memCacheWidth`) para scroll fluido a 60/120 FPS.
+  - Recuadro de edición interactivo con **4 nodos circulares en las esquinas** y soporte *pinch-to-zoom* (sin imprimirse en la imagen exportada).
+  - Buscador visual de ilustraciones vía **Serper.dev** (con paginación *"Otras opciones"* y filtro anti-mockups) o carga desde galería.
+  - Algoritmo propio en `dart:ui` (*Border Flood-Fill*) para **quitar fondos automáticamente** y aplicar **acabado Vector / Serigrafía**.
+- **Carrito, Checkout, PayPal y Chat Comprador ↔ Vendedor:**
+  - Clic directo desde el carrito para inspeccionar el detalle del producto, control reactivo de inventario por talla (`S` a `Oversize`) y actualización atómica con `WriteBatch`.
+  - Métodos de pago: **PayPal Sandbox** (OAuth2 + captura real en MXN, pestaña integrada en Android y páginas de retorno en Web), **Tarjetas guardadas** seguras (`marca`, `últimos 4 dígitos`, `vigencia`) y **Transferencia bancaria**.
+  - Al elegir **Transferencia bancaria**, se envía automáticamente un mensaje al chat del pedido (`orders/{id}/messages`) solicitando la CLABE al vendedor, quien puede responder en vivo y confirmar el pago recibido.
+- **100% Bilingüe (ES / EN) y Clean Code:** Cambio instantáneo entre Español e Inglés en todas las pantallas, componentes DRY reutilizables (`BrandAppBarTitle`, `CartActionIcon`, `PaymentStatusBadge`, `LogoutButton`, `GlassContainer`) y caché de memoria (`memCacheWidth`) para scroll a 60/120 FPS.
 
 ---
 
@@ -37,35 +39,40 @@ lib/
 │   ├── user_model.dart               # Usuario (comprador / vendedor)
 │   ├── product_model.dart            # Producto y ordenamiento canónico de tallas
 │   ├── cart_item_model.dart          # Renglón del carrito (producto + talla + cantidad)
-│   └── order_model.dart              # Pedido, método/estado de pago e ID de transacción
+│   └── order_model.dart              # Pedido, vendedores involucrados, folio corto y estado de pago
 ├── services/
 │   ├── auth_service.dart             # Firebase Auth, Google Sign-In y colección users
 │   ├── product_service.dart          # Streams en tiempo real y CRUD sobre products
-│   ├── order_service.dart            # Creación atómica de órdenes y descuento de stock
+│   ├── order_service.dart            # Creación atómica de órdenes, ventas recibidas y confirmación de pago
+│   ├── chat_service.dart             # Mensajería en tiempo real Comprador <-> Vendedor por pedido
 │   ├── cloudinary_service.dart       # Subida de fotos y diseños 3D a Cloudinary
 │   ├── serper_service.dart           # Búsqueda visual de ilustraciones y paginación
 │   ├── image_cutout_service.dart     # Recorte automático de fondo (Flood-Fill) y filtro vector
 │   └── paypal_service.dart           # OAuth2, creación y captura de cobros en PayPal Sandbox
 ├── providers/
 │   ├── auth_provider.dart            # Estado global de sesión y perfil
-│   ├── locale_provider.dart          # Diccionarios reactivos Español / Inglés
+│   ├── locale_provider.dart          # Diccionarios reactivos Español / Inglés (100% cobertura)
 │   └── cart_provider.dart            # Estado del carrito y límites de stock
 ├── screens/
-│   ├── login_screen.dart             # Login / Registro bilingüe
+│   ├── login_screen.dart             # Login ("Bienvenido") / Registro bilingüe
 │   ├── home_screen.dart              # Contenedor principal con barra flotante de cristal
 │   ├── explore_screen.dart           # Catálogo general y filtros por categoría
 │   ├── drops_screen.dart             # Lanzamientos exclusivos con cuenta regresiva
-│   ├── custom_lab_screen.dart        # Estudio de Diseño 3D Frente/Espalda
+│   ├── custom_lab_screen.dart        # Estudio de Diseño 3D con nodos de esquina y pellizco
 │   ├── product_detail_screen.dart    # Detalle de producto y selección de talla
-│   ├── cart_screen.dart              # Carrito de compras
-│   ├── checkout_screen.dart          # Envío, PayPal Sandbox, tarjetas y confirmación
-│   ├── profile_screen.dart           # Perfil, panel de vendedor y Mis Compras
+│   ├── cart_screen.dart              # Carrito con navegación a detalle de artículo
+│   ├── checkout_screen.dart          # PayPal Sandbox, tarjetas y transferencia con aviso automático
+│   ├── order_detail_screen.dart      # Detalle de compra/venta y confirmación de pago recibido
+│   ├── order_chat_screen.dart        # Chat en vivo Comprador <-> Vendedor del pedido
+│   ├── profile_screen.dart           # Perfil, Mis Publicaciones, Ventas Recibidas y Mis Compras
 │   ├── edit_profile_screen.dart      # Edición de avatar y datos de usuario
-│   └── add_product_screen.dart       # Publicación de productos nuevos
+│   └── add_product_screen.dart       # Formulario bilingüe de publicación de productos
 └── widgets/
-    ├── brand_app_bar_title.dart      # Encabezado reutilizable con isotipo de marca
+    ├── brand_app_bar_title.dart      # Encabezado reutilizable con isotipo transparente
+    ├── cart_action_icon.dart         # Ícono de carrito con Badge reactivo aislado
     ├── glass_container.dart          # Contenedor con desenfoque (Glassmorphism)
     ├── logout_button.dart            # Botón de salida con modal de confirmación
+    ├── payment_status_badge.dart     # Insignia reutilizable Pagado / Pago pendiente
     └── product_card.dart             # Tarjeta platinada de producto
 ```
 

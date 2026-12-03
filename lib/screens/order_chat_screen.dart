@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 
 /// Chat en tiempo real entre Comprador y Vendedor vinculado a un pedido específico (`orders/{id}/messages`).
 class OrderChatScreen extends StatefulWidget {
+  // Pedido sobre el cual conversan el comprador y el vendedor.
   final OrderModel order;
 
   const OrderChatScreen({super.key, required this.order});
@@ -18,9 +19,13 @@ class OrderChatScreen extends StatefulWidget {
 }
 
 class _OrderChatScreenState extends State<OrderChatScreen> {
+  // Servicio conectado a la subcolección `orders/{id}/messages` en Firestore.
   final _chatService = ChatService();
+  // Controlador de la caja de texto donde se escribe el mensaje nuevo.
   final _msgController = TextEditingController();
+  // Controlador del scroll para desplazarse suavemente hacia el último mensaje enviado.
   final _scrollController = ScrollController();
+  // Evita envíos duplicados si el usuario presiona varias veces seguidas el botón enviar.
   bool _isSending = false;
 
   @override
@@ -70,9 +75,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   Widget build(BuildContext context) {
     final loc = context.watch<LocaleProvider>();
     final currentUser = context.watch<AuthProvider>().user;
-    final shortId = widget.order.id.length >= 8
-        ? widget.order.id.substring(0, 8).toUpperCase()
-        : widget.order.id.toUpperCase();
+    final shortId = widget.order.shortFolio;
 
     return Scaffold(
       appBar: AppBar(

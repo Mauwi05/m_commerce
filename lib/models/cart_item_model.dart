@@ -1,9 +1,12 @@
 import 'product_model.dart';
 
-/// Representa un renglón dentro del carrito de compras (producto + talla + cantidad).
+/// Modelo que representa un renglón dentro del carrito de compras en memoria.
 class CartItemModel {
+  // Producto completo asociado a este renglón del carrito.
   final ProductModel product;
+  // Talla elegida por el comprador (ej. 'M', 'Oversize'), o `null` si el artículo no usa tallas.
   final String? selectedSize;
+  // Cantidad de unidades solicitadas de este producto en esta talla específica.
   int quantity;
 
   CartItemModel({
@@ -12,13 +15,14 @@ class CartItemModel {
     this.quantity = 1,
   });
 
-  /// Llave única que distingue el mismo producto cuando se elige en distintas tallas.
+  /// Llave compuesta única (`<idProducto>_<talla>`).
+  /// Sirve para que una misma playera en talla 'S' y en talla 'XL' sean dos renglones separados.
   String get key => '${product.id}_${selectedSize ?? 'default'}';
 
-  /// Importe parcial del renglón (precio unitario × cantidad).
+  /// Calcula dinámicamente cuánto cuesta este renglón (precio unitario × unidades).
   double get subtotal => product.price * quantity;
 
-  /// Serializa el artículo para guardarlo dentro del historial de una orden en Firestore.
+  /// Empaqueta una copia fija de los datos del producto para guardarla dentro del pedido en Firestore.
   Map<String, dynamic> toOrderItemMap() {
     return {
       'productId': product.id,

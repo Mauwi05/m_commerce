@@ -2,25 +2,28 @@ import 'package:flutter/material.dart';
 import '../models/cart_item_model.dart';
 import '../models/product_model.dart';
 
-/// Provider que administra los productos en el carrito de compras y valida límites de stock.
+/// Gestor de estado (`ChangeNotifier`) del carrito de compras.
+/// Controla artículos en memoria, suma totales y evita comprar más unidades de las que existen en stock.
 class CartProvider extends ChangeNotifier {
-  // Mapa indexado por `<productId>_<talla>` para separar tallas de una misma prenda.
+  // Diccionario interno donde la llave es `<idProducto>_<talla>` y el valor es el `CartItemModel`.
   final Map<String, CartItemModel> _items = {};
 
+  /// Devuelve los renglones del carrito en forma de lista para recorrerlos en `ListView`.
   List<CartItemModel> get items => _items.values.toList();
 
+  /// Indica rápidamente si no hay ningún artículo en el carrito.
   bool get isEmpty => _items.isEmpty;
 
-  /// Suma total de piezas acumuladas en el carrito (para el Badge del ícono).
+  /// Suma todas las piezas individuales (`quantity`) para mostrar el número en el `Badge` del carrito.
   int get itemCount =>
       _items.values.fold(0, (sum, item) => sum + item.quantity);
 
-  /// Monto total a pagar sumando los subtotales de todos los renglones.
+  /// Suma el `subtotal` de todos los renglones para obtener el total final en `$MXN`.
   double get totalAmount =>
       _items.values.fold(0.0, (sum, item) => sum + item.subtotal);
 
-  /// Agrega un artículo al carrito verificando que no supere el stock disponible.
-  /// Devuelve `false` si ya no hay unidades suficientes.
+  /// Intenta agregar un producto con su talla al carrito.
+  /// Devuelve `true` si pudo agregarse o `false` si excedería el stock disponible del producto.
   bool addItem(ProductModel product, {String? size, int quantity = 1}) {
     if (product.stock <= 0) return false;
 
@@ -45,7 +48,7 @@ class CartProvider extends ChangeNotifier {
     return true;
   }
 
-  /// Aumenta en 1 la cantidad de un renglón si el stock del producto lo permite.
+  /// Suma 1 unidad a un renglón existente siempre que no rebase `product.stock`.
   bool incrementQuantity(String key) {
     final item = _items[key];
     if (item == null) return false;
@@ -56,7 +59,7 @@ class CartProvider extends ChangeNotifier {
     return true;
   }
 
-  /// Disminuye en 1 la cantidad; si llega a 0, elimina el renglón del carrito.
+  /// Resta 1 unidad al renglón; si estaba en 1, lo elimina automáticamente del carrito.
   void decrementQuantity(String key) {
     final item = _items[key];
     if (item == null) return;
@@ -69,13 +72,13 @@ class CartProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Quita por completo un renglón del carrito.
+  /// Elimina directamente un renglón completo del carrito sin importar su cantidad.
   void removeItem(String key) {
     _items.remove(key);
     notifyListeners();
   }
 
-  /// Vacía el carrito (se llama automáticamente al confirmar un pedido).
+  /// Limpia todo el carrito tras completar exitosamente un Checkout.
   void clearCart() {
     _items.clear();
     notifyListeners();

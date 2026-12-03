@@ -1,21 +1,37 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Modelo de pedido confirmado almacenado en la colección `orders` de Firestore.
+/// Modelo que representa una orden de compra registrada en la colección `orders` de Firestore.
 class OrderModel {
+  // ID único del documento generado por Firestore.
   final String id;
+  // UID del usuario que realizó la compra.
   final String buyerId;
+  // Nombre del comprador para mostrarlo al vendedor en su bandeja de ventas.
   final String buyerName;
+  // Correo electrónico de contacto del comprador.
   final String buyerEmail;
-  final List<String> sellerIds; // UIDs de los vendedores incluidos en este pedido (para bandeja de ventas y chat)
+  // Lista de UIDs de todos los vendedores cuyos productos forman parte de esta orden.
+  // Permite filtrar `where('sellerIds', arrayContains: uid)` en Ventas Recibidas.
+  final List<String> sellerIds;
+  // Dirección física donde debe entregarse el paquete.
   final String shippingAddress;
+  // Número telefónico de contacto para la entrega.
   final String phone;
-  final String paymentMethod; // 'paypal', 'card', 'transfer'
-  final String paymentStatus; // 'paid', 'pending', 'failed'
+  // Clave interna del método de pago elegido: `'paypal'`, `'card'` o `'transfer'`.
+  final String paymentMethod;
+  // Estado financiero del cobro: `'paid'` (liquidado) o `'pending'` (esperando transferencia).
+  final String paymentStatus;
+  // Folio o referencia devuelta por PayPal o por el procesador de tarjeta (opcional).
   final String? transactionId;
-  final String? paymentDetails; // Ej. 'PayPal Sandbox', 'Visa •••• 4242' o 'Transferencia bancaria'
+  // Descripción amigable del medio de pago (ej. `'PayPal Sandbox'` o `'Visa •••• 4242'`).
+  final String? paymentDetails;
+  // Lista de mapas con el detalle congelado de cada artículo comprado.
   final List<Map<String, dynamic>> items;
+  // Monto total de la orden en pesos mexicanos ($MXN).
   final double total;
+  // Estado logístico general de la orden (por defecto `'confirmed'`).
   final String status;
+  // Fecha y hora exacta en que se confirmó el pedido.
   final DateTime createdAt;
 
   OrderModel({
@@ -36,7 +52,14 @@ class OrderModel {
     required this.createdAt,
   });
 
-  /// Convierte el pedido a mapa para guardarlo en Firestore.
+  /// Propiedad calculada: devuelve `true` si el pago ya está acreditado.
+  bool get isPaid => paymentStatus == 'paid';
+
+  /// Propiedad calculada: recorta el ID de Firestore a 8 caracteres en mayúsculas como folio visual.
+  String get shortFolio =>
+      id.length >= 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase();
+
+  /// Serializa el pedido a un mapa listo para guardarse en Firestore.
   Map<String, dynamic> toMap() {
     return {
       'buyerId': buyerId,
@@ -56,11 +79,11 @@ class OrderModel {
     };
   }
 
-  /// Reconstruye un `OrderModel` a partir de un documento de Firestore.
+  /// Reconstruye un `OrderModel` desde Firestore manteniendo retrocompatibilidad con órdenes antiguas.
   factory OrderModel.fromMap(String id, Map<String, dynamic> map) {
     final parsedItems = List<Map<String, dynamic>>.from(map['items'] ?? []);
-    // Si es una orden anterior sin `sellerIds` en raíz, los deduce desde `items`
     final rawSellers = List<String>.from(map['sellerIds'] ?? []);
+    // Si una orden antigua no tenía `sellerIds`, los extrae automáticamente desde sus `items`.
     final inferredSellers = rawSellers.isNotEmpty
         ? rawSellers
         : parsedItems

@@ -6,11 +6,12 @@ import '../models/product_model.dart';
 import '../providers/cart_provider.dart';
 import '../providers/locale_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/cart_action_icon.dart';
 import '../widgets/glass_container.dart';
-import 'cart_screen.dart';
 
 /// Pantalla de detalle del artículo con selección de talla, indicador de stock y compra rápida.
 class ProductDetailScreen extends StatefulWidget {
+  // Producto seleccionado desde el catálogo, Drops o el carrito para inspeccionar a detalle.
   final ProductModel product;
 
   const ProductDetailScreen({super.key, required this.product});
@@ -20,6 +21,7 @@ class ProductDetailScreen extends StatefulWidget {
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
+  // Talla marcada actualmente por el usuario (`null` cuando el producto no maneja tallas).
   String? _selectedSize;
 
   @override
@@ -57,7 +59,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final loc = context.watch<LocaleProvider>();
-    final cartCount = context.watch<CartProvider>().itemCount;
     final product = widget.product;
     final isOutOfStock = product.stock <= 0;
 
@@ -70,22 +71,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(loc.t('product_detail')),
-        actions: [
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const CartScreen()),
-              );
-            },
-            icon: Badge(
-              isLabelVisible: cartCount > 0,
-              label: Text('$cartCount'),
-              backgroundColor: AppColors.dropAccent,
-              child: const Icon(Icons.shopping_bag_outlined),
-            ),
-          ),
-          const SizedBox(width: 8),
+        actions: const [
+          CartActionIcon(),
+          SizedBox(width: 8),
         ],
       ),
       body: SingleChildScrollView(

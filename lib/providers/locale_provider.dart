@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 /// Provider global de internacionalización que permite alternar en vivo entre Español (ES) e Inglés (EN).
 class LocaleProvider extends ChangeNotifier {
+  // Estado interno del idioma: `false` = Español (por defecto), `true` = Inglés.
   bool _isEnglish = false;
 
+  // Indica si el idioma activo actualmente es Inglés.
   bool get isEnglish => _isEnglish;
+  // Código corto ('ES' o 'EN') que se muestra en el botón selector del AppBar.
   String get languageCode => _isEnglish ? 'EN' : 'ES';
 
   /// Alterna el idioma actual y redibuja todas las pantallas suscritas.
@@ -41,7 +44,6 @@ class LocaleProvider extends ChangeNotifier {
     'empty_title': 'Aún no hay productos aquí',
     'empty_subtitle':
         'Activa tu Modo Vendedor en Perfil para publicar tu primer artículo.',
-    'cart_soon': 'El carrito se habilitará en el siguiente bloque',
     'drops_title': 'LANZAMIENTOS EXCLUSIVOS',
     'drops_subtitle':
         'Aquí verás los productos de edición limitada con cuenta regresiva en vivo.',
@@ -97,7 +99,6 @@ class LocaleProvider extends ChangeNotifier {
     'payment_method': 'Método de pago',
     'pay_card': 'Tarjeta de crédito / débito',
     'pay_transfer': 'Transferencia bancaria',
-    'pay_cash': 'Pago contra entrega',
     'order_summary': 'Resumen del pedido',
     'confirm_order': 'Confirmar pedido',
     'order_success_title': '¡Pedido confirmado!',
@@ -109,12 +110,9 @@ class LocaleProvider extends ChangeNotifier {
         'Cuando un vendedor publique un producto en modo Exclusivo aparecerá aquí.',
     'drop_ended': 'FINALIZADO',
     'ends_in': 'Termina en',
-    'lab_prompt_hint': 'Describe tu estampado (ej. dragón cyberpunk neón)...',
-    'lab_generate_ai': 'Generar con IA',
     'lab_upload_own': 'Subir imagen',
     'lab_garment_color': 'Color de prenda',
     'lab_print_size': 'Tamaño del estampado',
-    'lab_drag_hint': 'Arrastra el diseño para acomodarlo',
     'lab_add_custom': 'Agregar diseño al carrito',
     'lab_custom_title': 'Prenda Personalizada IA',
     'lab_prompt_required': 'Escribe una idea para generar el diseño',
@@ -191,6 +189,25 @@ class LocaleProvider extends ChangeNotifier {
     'no_sales': 'Aún no has recibido pedidos en tu tienda.',
     'mark_as_paid': 'Confirmar pago recibido',
     'payment_marked_paid': 'Pago marcado como recibido correctamente',
+    'new_product_title': 'Nuevo Producto',
+    'tap_upload_photo': 'Toca para subir foto del producto',
+    'product_name_hint': 'Nombre del producto (ej. Hoodie Oversize)',
+    'product_desc_hint': 'Descripción, materiales, detalles...',
+    'desc_required': 'Ingresa una descripción',
+    'price_mxn_hint': 'Precio (MXN)',
+    'invalid_price': 'Precio inválido',
+    'stock_hint': 'Stock',
+    'invalid_stock': 'Stock inválido',
+    'category_label': 'Categoría',
+    'available_sizes_label': 'Tallas disponibles',
+    'publish_as_drop': 'Publicar como Drop (Edición Limitada)',
+    'publish_as_drop_sub': 'Activo durante 72 horas con insignia Exclusivo',
+    'enable_custom_lab': 'Habilitar para Custom Lab',
+    'enable_custom_lab_sub': 'Permite estampar diseños sobre esta prenda',
+    'publish_btn': 'Publicar Producto',
+    'photo_required_msg': 'Selecciona una foto para el producto',
+    'min_one_size_msg': 'Selecciona al menos una talla',
+    'product_published_msg': 'Producto publicado correctamente',
   };
 
   /// Diccionario en Inglés.
@@ -216,7 +233,6 @@ class LocaleProvider extends ChangeNotifier {
     'empty_title': 'No products here yet',
     'empty_subtitle':
         'Activate Seller Mode in your Profile to publish your first item.',
-    'cart_soon': 'Shopping cart will be available in the next step',
     'drops_title': 'EXCLUSIVE RELEASES',
     'drops_subtitle':
         'Limited-edition items with a live countdown will appear here.',
@@ -270,7 +286,6 @@ class LocaleProvider extends ChangeNotifier {
     'payment_method': 'Payment method',
     'pay_card': 'Credit / debit card',
     'pay_transfer': 'Bank transfer',
-    'pay_cash': 'Cash on delivery',
     'order_summary': 'Order summary',
     'confirm_order': 'Confirm order',
     'order_success_title': 'Order confirmed!',
@@ -282,12 +297,9 @@ class LocaleProvider extends ChangeNotifier {
         'When a seller publishes an item in Exclusive mode, it will show up here.',
     'drop_ended': 'ENDED',
     'ends_in': 'Ends in',
-    'lab_prompt_hint': 'Describe your print (e.g. neon cyberpunk dragon)...',
-    'lab_generate_ai': 'Generate with AI',
     'lab_upload_own': 'Upload image',
     'lab_garment_color': 'Garment color',
     'lab_print_size': 'Print size',
-    'lab_drag_hint': 'Drag the design to position it',
     'lab_add_custom': 'Add custom piece to cart',
     'lab_custom_title': 'AI Custom Apparel',
     'lab_prompt_required': 'Enter a prompt to generate your design',
@@ -364,5 +376,24 @@ class LocaleProvider extends ChangeNotifier {
     'no_sales': 'You have not received any store orders yet.',
     'mark_as_paid': 'Confirm payment received',
     'payment_marked_paid': 'Payment marked as received',
+    'new_product_title': 'New Product',
+    'tap_upload_photo': 'Tap to upload product photo',
+    'product_name_hint': 'Product name (e.g. Oversize Hoodie)',
+    'product_desc_hint': 'Description, materials, details...',
+    'desc_required': 'Enter a description',
+    'price_mxn_hint': 'Price (MXN)',
+    'invalid_price': 'Invalid price',
+    'stock_hint': 'Stock',
+    'invalid_stock': 'Invalid stock',
+    'category_label': 'Category',
+    'available_sizes_label': 'Available sizes',
+    'publish_as_drop': 'Publish as Drop (Limited Edition)',
+    'publish_as_drop_sub': 'Active for 72 hours with Exclusive badge',
+    'enable_custom_lab': 'Enable for Custom Lab',
+    'enable_custom_lab_sub': 'Allows custom prints on this garment',
+    'publish_btn': 'Publish Product',
+    'photo_required_msg': 'Please select a photo for the product',
+    'min_one_size_msg': 'Select at least one size',
+    'product_published_msg': 'Product published successfully',
   };
 }

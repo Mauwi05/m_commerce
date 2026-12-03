@@ -1,30 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Paleta de colores centralizada de la aplicación.
+/// Clase estática con todos los colores oficiales del sistema de diseño.
+/// Centralizarlos aquí permite cambiar el aspecto de toda la app desde un solo lugar.
 class AppColors {
-  // Colores base minimalistas
+  // Fondo principal blanco puro de las pantallas (`Scaffold`).
   static const Color background = Color(0xFFFFFFFF);
+  // Gris muy claro usado de relleno en cajas de texto (`TextField`) y chips inactivos.
   static const Color surface = Color(0xFFF3F4F6);
+  // Negro carbón principal para botones primarios, cápsulas de precio y barra activa.
   static const Color primary = Color(0xFF111111);
+  // Color principal para títulos y textos destacados.
   static const Color textPrimary = Color(0xFF111111);
+  // Gris medio para subtítulos, fechas, descripciones secundarias e íconos suaves.
   static const Color textSecondary = Color(0xFF6B7280);
+  // Gris suave para líneas divisoras (`Divider`) y bordes discretos.
   static const Color border = Color(0xFFE5E7EB);
 
-  // Acentos funcionales para lanzamientos exclusivos (Drops) y Estudio IA
+  // Naranja vibrante exclusivo para insignias de Drops, contadores y el Badge del carrito.
   static const Color dropAccent = Color(0xFFFF4D1C);
+  // Índigo eléctrico para funciones de Inteligencia Artificial, Estudio 3D y botones de Chat.
   static const Color aiAccent = Color(0xFF6366F1);
 
-  // Tonos del acabado Gris Platinado para tarjetas con relieve sutil
-  static const Color platinumLight = Color(0xFFF0F2F5);
-  static const Color platinum = Color(0xFFE2E6EC);
-  static const Color platinumBorder = Color(0xFFD0D6DF);
-  static const Color cardShadow = Color(0x14111827);
+  // Tonos del acabado Gris Platinado (dan volumen metálico suave a las tarjetas).
+  static const Color platinumLight = Color(0xFFF0F2F5); // Luz superior izquierda del degradado
+  static const Color platinum = Color(0xFFE2E6EC); // Sombra inferior derecha del degradado
+  static const Color platinumBorder = Color(0xFFD0D6DF); // Borde metálico que delimita la tarjeta
+  static const Color cardShadow = Color(0x14111827); // Sombra difuminada con baja opacidad
 }
 
-/// Configura estilos reutilizables, tipografía editorial y el ThemeData global.
+/// Configura decoraciones reutilizables, fuentes tipográficas y el `ThemeData` global.
 class AppTheme {
-  /// Decoración reutilizable con degradado gris platinado, borde fino y sombra suave.
+  /// Genera la decoración Gris Platinado usada en tarjetas de productos, perfil y pedidos.
+  /// - `radius`: redondeo de las esquinas.
+  /// - `elevated`: si es `true`, proyecta sombra inferior para dar efecto flotante.
   static BoxDecoration platinumCardDecoration({
     double radius = 22,
     bool elevated = true,
@@ -55,7 +64,7 @@ class AppTheme {
     );
   }
 
-  /// Estilo condensado en mayúsculas (Bebas Neue) para banners y títulos destacados.
+  /// Tipografía condensada de impacto (`Bebas Neue`) para banners editoriales.
   static TextStyle editorialTitle({
     double fontSize = 36,
     Color color = AppColors.textPrimary,
@@ -68,9 +77,9 @@ class AppTheme {
     );
   }
 
-  /// Tema visual claro global basado en Material 3 y tipografía Plus Jakarta Sans.
+  /// Configuración completa de Material 3 (`ThemeData`) con fuente `Plus Jakarta Sans`.
   static ThemeData get lightTheme {
-    // Se extraen los estilos de google_fonts v9 y se pasan al TextTheme de Flutter Material.
+    // Obtiene la escala tipográfica de Google Fonts y la adapta al TextTheme nativo de Flutter.
     final gfTextTheme = GoogleFonts.plusJakartaSansTextTheme();
     final baseTextTheme = TextTheme(
       displayLarge: gfTextTheme.displayLarge,
@@ -100,6 +109,7 @@ class AppTheme {
         surface: AppColors.surface,
         onSurface: AppColors.textPrimary,
       ),
+      // Personaliza grosores de títulos y subtítulos en toda la app.
       textTheme: baseTextTheme.copyWith(
         headlineMedium: baseTextTheme.headlineMedium?.copyWith(
           fontWeight: FontWeight.w800,
@@ -118,6 +128,7 @@ class AppTheme {
           color: AppColors.textSecondary,
         ),
       ),
+      // Estilo limpio sin sombra para todas las barras superiores (`AppBar`).
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.textPrimary,
@@ -131,6 +142,7 @@ class AppTheme {
           letterSpacing: -0.3,
         ),
       ),
+      // Estilo global de botones sólidos principales (`FilledButton`).
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
@@ -145,6 +157,7 @@ class AppTheme {
           ),
         ),
       ),
+      // Estilo global de botones secundarios con borde (`OutlinedButton`).
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
@@ -159,6 +172,7 @@ class AppTheme {
           ),
         ),
       ),
+      // Estilo global de todos los campos de formulario (`TextField` y `TextFormField`).
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,

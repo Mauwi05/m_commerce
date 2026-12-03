@@ -17,9 +17,12 @@ Permite al usuario consultar su información, activar su tienda para convertirse
 - **Activación de Modo Vendedor (`_showActivateSellerDialog`)**:
   - Solicita el nombre de la tienda y llama a `AuthProvider.activateSellerMode(storeName)`.
   - Al actualizar Firestore y recargar `_user`, la UI cambia automáticamente de la tarjeta promocional al panel de vendedor.
-- **Panel de Vendedor**:
+- **Panel de Vendedor y Ventas Recibidas**:
   - Botón para abrir `AddProductScreen`.
-  - `StreamBuilder` con `ProductService.getSellerProductsStream(user.uid)` para listar y eliminar publicaciones propias.
+  - `StreamBuilder` con `ProductService.getSellerProductsStream(user.uid)` para listar y eliminar publicaciones propias (con `CachedNetworkImage`).
+  - Bandeja **`Ventas Recibidas`** (`OrderService.getSellerOrdersStream(user.uid)`): muestra en tiempo real los pedidos que incluyen artículos del vendedor; al tocar cualquiera abre `OrderDetailScreen`, donde puede chatear con el comprador (ej. enviar su CLABE) y presionar **`Confirmar pago recibido`** (`markOrderAsPaid`).
+- **Historial de Mis Compras**:
+  - Cada tarjeta de pedido es interactiva y al tocarla abre `OrderDetailScreen` con el desglose de productos, dirección y acceso directo a `OrderChatScreen`.
 - **Edición de Perfil (`EditProfileScreen`)**:
   - Permite elegir un nuevo avatar desde galería (previsualizado con `MemoryImage` y subido a `m_commerce/avatars` en Cloudinary).
   - Llama a `AuthProvider.updateProfile(...)`, que sincroniza Firestore y Firebase Auth.

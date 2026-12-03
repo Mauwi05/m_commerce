@@ -4,14 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/product_model.dart';
-import '../providers/cart_provider.dart';
 import '../providers/locale_provider.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_app_bar_title.dart';
+import '../widgets/cart_action_icon.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/logout_button.dart';
-import 'cart_screen.dart';
 import 'product_detail_screen.dart';
 
 /// Pantalla de lanzamientos exclusivos (Drops) con cuenta regresiva en vivo cada segundo.
@@ -23,8 +22,11 @@ class DropsScreen extends StatefulWidget {
 }
 
 class _DropsScreenState extends State<DropsScreen> {
+  // Servicio para escuchar únicamente los documentos con `isDrop == true`.
   final _productService = ProductService();
+  // Reloj periódico que dispara un `setState` cada segundo para animar la cuenta regresiva.
   late Timer _timer;
+  // Marca de tiempo actual comparada contra `product.dropEndTime`.
   DateTime _now = DateTime.now();
 
   @override
@@ -62,7 +64,6 @@ class _DropsScreenState extends State<DropsScreen> {
   @override
   Widget build(BuildContext context) {
     final loc = context.watch<LocaleProvider>();
-    final cartCount = context.watch<CartProvider>().itemCount;
     final currencyFormat = NumberFormat.currency(
       locale: 'es_MX',
       symbol: '\$',
@@ -74,24 +75,10 @@ class _DropsScreenState extends State<DropsScreen> {
         title: BrandAppBarTitle(
           title: loc.t('nav_drops').toUpperCase(),
         ),
-        actions: [
-          IconButton(
-            tooltip: loc.t('cart_title'),
-            icon: Badge(
-              isLabelVisible: cartCount > 0,
-              label: Text('$cartCount'),
-              backgroundColor: AppColors.dropAccent,
-              child: const Icon(Icons.shopping_bag_outlined),
-            ),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const CartScreen()),
-              );
-            },
-          ),
-          const LogoutButton(),
-          const SizedBox(width: 8),
+        actions: const [
+          CartActionIcon(),
+          LogoutButton(),
+          SizedBox(width: 8),
         ],
       ),
       // Escucha en vivo únicamente los productos publicados como Drop (`isDrop == true`).

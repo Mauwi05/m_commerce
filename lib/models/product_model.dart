@@ -4,18 +4,18 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class ProductModel {
   final String id; // ID del documento generado por Firestore
   final String sellerId; // UID del vendedor dueño del artículo
-  final String storeName; // Nombre de la tienda que lo vende
-  final String title;
-  final String description;
-  final double price;
-  final String category; // 'ropa', 'joyeria', 'accesorios'
-  final String imageUrl; // URL pública alojada en Cloudinary
-  final int stock; // Unidades disponibles para compra
-  final List<String> sizes; // Tallas disponibles (ej. S, M, L, XL, Oversize)
-  final bool isDrop; // Si pertenece a un lanzamiento de edición limitada
-  final DateTime? dropEndTime; // Fecha/hora límite del Drop
-  final bool isCustomizable; // Si permite estampar diseños en el Custom Lab IA
-  final DateTime createdAt;
+  final String storeName; // Nombre comercial de la tienda que lo vende
+  final String title; // Nombre público del producto en el catálogo
+  final String description; // Detalle de materiales, estado o características
+  final double price; // Precio unitario en pesos mexicanos ($MXN)
+  final String category; // Categoría para filtrado ('ropa', 'tecnologia', 'videojuegos', 'juguetes', 'joyeria', 'accesorios')
+  final String imageUrl; // URL pública de la fotografía alojada en Cloudinary
+  final int stock; // Unidades disponibles actualmente para compra
+  final List<String> sizes; // Tallas disponibles ordenadas de S a Oversize (vacío si no es ropa)
+  final bool isDrop; // `true` si pertenece a un lanzamiento exclusivo con cuenta regresiva
+  final DateTime? dropEndTime; // Fecha y hora exacta en que finaliza el Drop (72h)
+  final bool isCustomizable; // `true` si admite personalización en el Estudio de Diseño 3D
+  final DateTime createdAt; // Fecha de publicación para ordenar del más reciente al más antiguo
 
   ProductModel({
     required this.id,

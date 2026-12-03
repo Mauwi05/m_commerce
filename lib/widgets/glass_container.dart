@@ -4,11 +4,17 @@ import 'package:flutter/material.dart';
 /// Contenedor reutilizable con efecto cristal esmerilado (Glassmorphism).
 /// Aplica desenfoque (`ImageFilter.blur`) sobre lo que haya detrás y un borde translúcido.
 class GlassContainer extends StatelessWidget {
+  // Contenido interno que irá dentro de la cápsula de cristal.
   final Widget child;
+  // Radio de curvatura de las esquinas del cristal.
   final double borderRadius;
+  // Intensidad del desenfoque gaussiano sobre el fondo (`sigmaX` y `sigmaY`).
   final double blur;
+  // Color translúcido de tinte sobre el cristal (opcional).
   final Color? color;
+  // Espaciado interno alrededor de `child`.
   final EdgeInsetsGeometry? padding;
+  // Borde brillante opcional para simular el reflejo del borde del vidrio.
   final Border? border;
 
   const GlassContainer({
