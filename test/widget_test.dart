@@ -14,7 +14,9 @@ import 'package:m_commers/widgets/payment_status_badge.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  // Suite automatizada de pruebas unitarias y de widgets del proyecto M-Commerce.
   group('M-Commerce Unit & Widget Tests', () {
+    // 1. Verifica que las tallas de ropa siempre se ordenen de menor a mayor (S -> Oversize).
     test('ProductModel.sortSizes orders sizes from XS/S to Oversize', () {
       final unordered = ['XL', 'M', 'Oversize', 'S', 'L'];
       expect(
@@ -23,6 +25,7 @@ void main() {
       );
     });
 
+    // 2. Verifica separación por talla, tope máximo de stock y cálculo de total en CartProvider.
     test('CartProvider separates sizes, enforces stock limits, and computes total', () {
       final cart = CartProvider();
       final sampleProduct = ProductModel(
@@ -51,6 +54,7 @@ void main() {
       expect(cart.totalAmount, 1050);
     });
 
+    // 3. Verifica inferencia de vendedores, estado de no leídos (`unreadBy`) y contraparte en OrderModel.
     test('OrderModel infers sellerIds, tracks unreadBy, and resolves recipients', () {
       final order = OrderModel.fromMap('abcdef123456', {
         'buyerId': 'buyer_1',
@@ -93,6 +97,7 @@ void main() {
       expect(order.counterpartyName('seller_a'), 'Ana');
     });
 
+    // 4. Verifica parseo de mensaje automático y banderas de confirmación (`✓` / `✓✓`) en OrderMessageModel.
     test('OrderMessageModel parses automated notice and read receipt state', () {
       final sentMsg = OrderMessageModel.fromMap('msg_1', {
         'senderId': 'buyer_1',
@@ -112,6 +117,7 @@ void main() {
       expect(seenMsg.isRead, isTrue);
     });
 
+    // 5. Verifica búsqueda sin acentos, coincidencias directas y artículos relacionados en ProductSearchHelper.
     test('ProductSearchHelper finds accent-normalized direct and related items', () {
       final catalog = [
         ProductModel(
@@ -166,6 +172,7 @@ void main() {
       expect(detailRelated.map((e) => e.id), equals(['p_2']));
     });
 
+    // 6. Verifica traducciones ES/EN de recuperación de contraseña, confirmaciones de chat y buscador.
     test('LocaleProvider translates password reset, chat receipts, and search in ES/EN', () {
       final locale = LocaleProvider();
       expect(locale.languageCode, 'ES');
@@ -182,11 +189,13 @@ void main() {
       expect(locale.t('related_items_title'), 'Related items');
     });
 
+    // 7. Verifica que CurrencyFormatter formatee cantidades en pesos mexicanos con separador de miles.
     test('CurrencyFormatter formats Mexican Peso amounts consistently', () {
       expect(CurrencyFormatter.formatMxn(350), equals('\$350 MXN'));
       expect(CurrencyFormatter.formatMxn(1250), equals('\$1,250 MXN'));
     });
 
+    // 8. Prueba de widgets: renderizado bilingüe de encabezado, botón de idioma e insignias de pago.
     testWidgets('BrandAppBarTitle, LanguageToggleButton and PaymentStatusBadge render localized text', (
       WidgetTester tester,
     ) async {
@@ -225,6 +234,7 @@ void main() {
       expect(find.text('Pending payment'), findsOneWidget);
     });
 
+    // 9. Prueba de widgets: actualización reactiva del contador (`Badge`) en el ícono del carrito.
     testWidgets('CartActionIcon displays live item count badge', (
       WidgetTester tester,
     ) async {

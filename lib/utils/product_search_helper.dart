@@ -123,10 +123,12 @@ class ProductSearchHelper {
     required String query,
     String selectedCategory = 'todo',
   }) {
+    // Subconjunto inicial filtrado por la categoría seleccionada en las píldoras superiores.
     final categoryBase = selectedCategory == 'todo'
         ? allProducts
         : allProducts.where((p) => p.category == selectedCategory).toList();
 
+    // Consulta limpia en minúsculas y sin acentos.
     final cleanQuery = normalize(query);
     if (cleanQuery.isEmpty) {
       return ProductSearchResults(
@@ -163,10 +165,13 @@ class ProductSearchHelper {
       direct = categoryBase.where(matchesAnyToken).toList();
     }
 
+    // IDs de coincidencias directas para excluirlos de la lista de sugerencias relacionadas.
     final directIds = direct.map((p) => p.id).toSet();
+    // Conjunto de categorías afines inferidas a partir de los resultados y palabras buscadas.
     final relatedCategories = <String>{
       ...direct.map((p) => p.category),
     };
+    // Tiendas presentes en los resultados directos para sugerir otros artículos de esa marca.
     final relatedStores = <String>{
       ...direct.map((p) => normalize(p.storeName)),
     };
@@ -204,7 +209,9 @@ class ProductSearchHelper {
     List<ProductModel> allProducts, {
     int limit = 6,
   }) {
+    // Prioridad 1: artículos que pertenecen exactamente a la misma categoría.
     final sameCategory = <ProductModel>[];
+    // Prioridad 2: artículos publicados por la misma tienda en otras categorías.
     final sameStoreOtherCat = <ProductModel>[];
 
     for (final item in allProducts) {

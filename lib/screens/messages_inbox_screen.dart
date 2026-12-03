@@ -90,19 +90,25 @@ class MessagesInboxScreen extends StatelessWidget {
               final isUnread = order.hasUnreadFor(user.uid);
               // Identifica si el usuario participa como Comprador o como Vendedor en este pedido.
               final isBuyer = order.buyerId == user.uid;
+              // Nombre comercial de la tienda (si soy comprador) o del cliente (si soy vendedor).
               final counterparty = order.counterpartyName(
                 user.uid,
                 fallbackStore: loc.t('store_prefix'),
               );
+              // Etiqueta traducida del rol ('Compra' o 'Venta') para distinguir el origen del chat.
               final roleLabel =
                   isBuyer ? loc.t('role_purchase') : loc.t('role_sale');
+              // Hora o día de la última actividad registrada en esta conversación.
               final activityTime =
                   _formatActivityTime(order.lastMessageAt ?? order.createdAt);
+              // Verifica si ya existe al menos un mensaje enviado dentro del pedido.
               final hasLastMsg = order.lastMessage != null &&
                   order.lastMessage!.trim().isNotEmpty;
+              // Texto resumido de vista previa que aparece debajo del folio.
               final previewText = hasLastMsg
                   ? order.lastMessage!.trim()
                   : loc.t('no_messages_yet');
+              // Indica si el último mensaje fue enviado por el propio usuario actual.
               final sentByMe = order.lastSenderId == user.uid && hasLastMsg;
 
               return GestureDetector(

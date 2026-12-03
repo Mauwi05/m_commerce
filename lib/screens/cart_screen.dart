@@ -14,13 +14,16 @@ class CartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Escucha los artículos y el total acumulado dentro del carrito en tiempo real.
     final cart = context.watch<CartProvider>();
+    // Proveedor de idioma para traducir etiquetas y avisos de límite de stock.
     final loc = context.watch<LocaleProvider>();
 
     return Scaffold(
       appBar: AppBar(
         title: Text(loc.t('cart_title')),
       ),
+      // Si el carrito no tiene renglones, muestra el estado vacío ilustrativo; si no, lista los productos.
       body: cart.isEmpty
           ? Center(
               child: Padding(
@@ -52,8 +55,10 @@ class CartScreen extends StatelessWidget {
               itemCount: cart.items.length,
               separatorBuilder: (_, _) => const SizedBox(height: 14),
               itemBuilder: (context, index) {
+                // Renglón individual del carrito (producto + talla seleccionada + cantidad).
                 final item = cart.items[index];
 
+                // Al tocar la tarjeta se abre el detalle completo del artículo seleccionado.
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
@@ -208,6 +213,7 @@ class CartScreen extends StatelessWidget {
                 );
               },
             ),
+      // Barra fija inferior con el gran total formateado en $MXN y el botón hacia CheckoutScreen.
       bottomNavigationBar: cart.isEmpty
           ? null
           : Container(

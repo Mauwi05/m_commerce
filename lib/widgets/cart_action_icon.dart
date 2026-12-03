@@ -12,7 +12,9 @@ class CartActionIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Cantidad total de unidades en el carrito para mostrar en el globo rojo (`Badge`).
     final cartCount = context.watch<CartProvider>().itemCount;
+    // Texto de ayuda flotante traducido al mantener presionado el ícono.
     final tooltip = context.watch<LocaleProvider>().t('cart_title');
 
     return IconButton(

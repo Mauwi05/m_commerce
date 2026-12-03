@@ -21,8 +21,9 @@ class LocaleProvider extends ChangeNotifier {
     return _isEnglish ? (_en[key] ?? key) : (_es[key] ?? key);
   }
 
-  /// Diccionario en Español.
+  /// Diccionario en Español organizado por módulos de la aplicación.
   static const Map<String, String> _es = {
+    // --- Navegación principal, Hero Banner y Categorías ---
     'nav_explore': 'Explorar',
     'nav_drops': 'Exclusivos',
     'nav_lab': 'Diseñar',
@@ -50,6 +51,7 @@ class LocaleProvider extends ChangeNotifier {
     'lab_title': 'ESTUDIO DE DISEÑO IA',
     'lab_subtitle':
         'Crea y previsualiza tus propios estampados en tiempo real.',
+    // --- Perfil de usuario y Modo Vendedor ---
     'profile_title': 'Mi Perfil',
     'logout': 'Cerrar sesión',
     'buyer': 'Comprador',
@@ -74,6 +76,7 @@ class LocaleProvider extends ChangeNotifier {
     'logout_title': '¿Cerrar sesión?',
     'logout_message': 'Se cerrará tu sesión actual en este dispositivo.',
     'cancel': 'Cancelar',
+    // --- Detalle de producto, Carrito y Checkout ---
     'product_detail': 'Detalle del producto',
     'sold_by': 'Vendido por',
     'available_stock': 'Disponibles',
@@ -105,6 +108,7 @@ class LocaleProvider extends ChangeNotifier {
     'order_success_message': 'Tu compra fue registrada correctamente.',
     'order_id_label': 'Folio',
     'back_to_store': 'Volver a la tienda',
+    // --- Drops Exclusivos y Estudio de Diseño 3D ---
     'drops_empty_title': 'No hay lanzamientos activos',
     'drops_empty_subtitle':
         'Cuando un vendedor publique un producto en modo Exclusivo aparecerá aquí.',
@@ -131,6 +135,7 @@ class LocaleProvider extends ChangeNotifier {
     'lab_processing_design': 'Procesando diseño...',
     'lab_reset_design': 'Quitar estampado',
     'lab_more_options': 'Otras opciones',
+    // --- Historial de Compras, PayPal Sandbox y Tarjetas ---
     'my_orders': 'Mis Compras',
     'no_orders': 'Aún no has realizado ninguna compra.',
     'order_confirmed': 'Confirmado',
@@ -154,6 +159,7 @@ class LocaleProvider extends ChangeNotifier {
     'status_paid': 'Pagado',
     'status_pending': 'Pago pendiente',
     'tx_id_label': 'Transacción',
+    // --- Inicio de Sesión y Registro ---
     'login_welcome': 'Bienvenido',
     'login_create_account': 'Crea tu cuenta',
     'login_name_label': 'Nombre completo',
@@ -170,6 +176,7 @@ class LocaleProvider extends ChangeNotifier {
     'seller_dialog_hint': 'Nombre de tu tienda o marca',
     'activate_btn': 'Activar',
     'lab_pinch_hint': 'Arrastra el centro o tira de las esquinas para escalar',
+    // --- Transferencia Bancaria, Detalle de Pedido y Chat ---
     'transfer_chat_notice':
         'Al confirmar tu pedido se enviará un mensaje automático al vendedor en el chat para que te comparta su CLABE o cuenta bancaria.',
     'transfer_auto_msg':
@@ -189,6 +196,7 @@ class LocaleProvider extends ChangeNotifier {
     'no_sales': 'Aún no has recibido pedidos en tu tienda.',
     'mark_as_paid': 'Confirmar pago recibido',
     'payment_marked_paid': 'Pago marcado como recibido correctamente',
+    // --- Formulario de Publicación de Productos ---
     'new_product_title': 'Nuevo Producto',
     'tap_upload_photo': 'Toca para subir foto del producto',
     'product_name_hint': 'Nombre del producto (ej. Hoodie Oversize)',
@@ -208,6 +216,7 @@ class LocaleProvider extends ChangeNotifier {
     'photo_required_msg': 'Selecciona una foto para el producto',
     'min_one_size_msg': 'Selecciona al menos una talla',
     'product_published_msg': 'Producto publicado correctamente',
+    // --- Restablecimiento de Contraseña (Firebase Auth) ---
     'forgot_password': '¿Olvidaste tu contraseña?',
     'reset_password_title': 'Restablecer contraseña',
     'reset_password_subtitle':
@@ -215,6 +224,7 @@ class LocaleProvider extends ChangeNotifier {
     'send_reset_link': 'Enviar enlace',
     'reset_email_sent':
         'Te enviamos un enlace para restablecer tu contraseña. Revisa tu bandeja de entrada o spam.',
+    // --- Bandeja de Mensajes, Confirmaciones (✓ / ✓✓) y Notificaciones ---
     'messages_title': 'Mensajes',
     'messages_empty_title': 'Aún no tienes conversaciones',
     'messages_empty_subtitle':
@@ -226,6 +236,7 @@ class LocaleProvider extends ChangeNotifier {
     'role_purchase': 'Compra',
     'role_sale': 'Venta',
     'no_messages_yet': 'Toca para iniciar la conversación del pedido',
+    // --- Buscador Inteligente y Artículos Relacionados ---
     'search_products_hint': 'Buscar productos, marcas o categorías...',
     'search_no_exact': 'No encontramos coincidencias exactas',
     'search_no_results_sub':
@@ -234,8 +245,9 @@ class LocaleProvider extends ChangeNotifier {
     'related_to_search': 'Artículos relacionados con tu búsqueda',
   };
 
-  /// Diccionario en Inglés.
+  /// Diccionario en Inglés organizado con las mismas llaves exactas que `_es`.
   static const Map<String, String> _en = {
+    // --- Navegación principal, Hero Banner y Categorías ---
     'nav_explore': 'Explore',
     'nav_drops': 'Exclusive',
     'nav_lab': 'Custom Lab',
@@ -262,6 +274,7 @@ class LocaleProvider extends ChangeNotifier {
         'Limited-edition items with a live countdown will appear here.',
     'lab_title': 'AI CUSTOM STUDIO',
     'lab_subtitle': 'Create and preview your own custom prints in real time.',
+    // --- Perfil de usuario y Modo Vendedor ---
     'profile_title': 'My Profile',
     'logout': 'Sign out',
     'buyer': 'Buyer',
@@ -286,6 +299,7 @@ class LocaleProvider extends ChangeNotifier {
     'logout_title': 'Sign out?',
     'logout_message': 'Your current session on this device will be closed.',
     'cancel': 'Cancel',
+    // --- Detalle de producto, Carrito y Checkout ---
     'product_detail': 'Product detail',
     'sold_by': 'Sold by',
     'available_stock': 'Available',
@@ -316,6 +330,7 @@ class LocaleProvider extends ChangeNotifier {
     'order_success_message': 'Your purchase has been registered successfully.',
     'order_id_label': 'Order ID',
     'back_to_store': 'Back to store',
+    // --- Drops Exclusivos y Estudio de Diseño 3D ---
     'drops_empty_title': 'No active releases',
     'drops_empty_subtitle':
         'When a seller publishes an item in Exclusive mode, it will show up here.',
@@ -342,6 +357,7 @@ class LocaleProvider extends ChangeNotifier {
     'lab_processing_design': 'Processing design...',
     'lab_reset_design': 'Clear print',
     'lab_more_options': 'More options',
+    // --- Historial de Compras, PayPal Sandbox y Tarjetas ---
     'my_orders': 'My Orders',
     'no_orders': 'You have not placed any orders yet.',
     'order_confirmed': 'Confirmed',
@@ -365,6 +381,7 @@ class LocaleProvider extends ChangeNotifier {
     'status_paid': 'Paid',
     'status_pending': 'Pending payment',
     'tx_id_label': 'Transaction',
+    // --- Inicio de Sesión y Registro ---
     'login_welcome': 'Welcome',
     'login_create_account': 'Create your account',
     'login_name_label': 'Full name',
@@ -381,6 +398,7 @@ class LocaleProvider extends ChangeNotifier {
     'seller_dialog_hint': 'Your store or brand name',
     'activate_btn': 'Activate',
     'lab_pinch_hint': 'Drag center to move or pull corners to resize',
+    // --- Transferencia Bancaria, Detalle de Pedido y Chat ---
     'transfer_chat_notice':
         'Upon confirming, an automatic message will be sent to the seller in the order chat so they can share their bank account details.',
     'transfer_auto_msg':
@@ -400,6 +418,7 @@ class LocaleProvider extends ChangeNotifier {
     'no_sales': 'You have not received any store orders yet.',
     'mark_as_paid': 'Confirm payment received',
     'payment_marked_paid': 'Payment marked as received',
+    // --- Formulario de Publicación de Productos ---
     'new_product_title': 'New Product',
     'tap_upload_photo': 'Tap to upload product photo',
     'product_name_hint': 'Product name (e.g. Oversize Hoodie)',
@@ -419,6 +438,7 @@ class LocaleProvider extends ChangeNotifier {
     'photo_required_msg': 'Please select a photo for the product',
     'min_one_size_msg': 'Select at least one size',
     'product_published_msg': 'Product published successfully',
+    // --- Restablecimiento de Contraseña (Firebase Auth) ---
     'forgot_password': 'Forgot password?',
     'reset_password_title': 'Reset password',
     'reset_password_subtitle':
@@ -426,6 +446,7 @@ class LocaleProvider extends ChangeNotifier {
     'send_reset_link': 'Send link',
     'reset_email_sent':
         'We sent you a password reset link. Check your inbox or spam folder.',
+    // --- Bandeja de Mensajes, Confirmaciones (✓ / ✓✓) y Notificaciones ---
     'messages_title': 'Messages',
     'messages_empty_title': 'No conversations yet',
     'messages_empty_subtitle':
@@ -437,6 +458,7 @@ class LocaleProvider extends ChangeNotifier {
     'role_purchase': 'Purchase',
     'role_sale': 'Sale',
     'no_messages_yet': 'Tap to start chatting about this order',
+    // --- Buscador Inteligente y Artículos Relacionados ---
     'search_products_hint': 'Search products, brands, or categories...',
     'search_no_exact': 'No exact matches found',
     'search_no_results_sub':
