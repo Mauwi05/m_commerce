@@ -134,29 +134,56 @@ class ProfileScreen extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: user.isSeller
-                                  ? AppColors.primary
-                                  : Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              user.isSeller
-                                  ? '${loc.t('store_prefix')}: ${user.storeName}'
-                                  : loc.t('buyer'),
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: user.isSeller
-                                    ? Colors.white
-                                    : AppColors.textPrimary,
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: user.isSeller
+                                      ? AppColors.primary
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  user.isSeller
+                                      ? '${loc.t('store_prefix')}: ${user.storeName}'
+                                      : loc.t('buyer'),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: user.isSeller
+                                        ? Colors.white
+                                        : AppColors.textPrimary,
+                                  ),
+                                ),
                               ),
-                            ),
+                              // Insignia exclusiva visible únicamente en el perfil Administrador
+                              if (user.isAdmin)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.aiAccent,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    loc.t('admin_badge'),
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ],
                       ),
@@ -350,7 +377,7 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             StreamBuilder<List<OrderModel>>(
-              stream: orderService.getSellerOrdersStream(user.uid),
+              stream: orderService.getSellerOrdersStream(user.sellerIdentities),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(

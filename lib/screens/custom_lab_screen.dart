@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import '../config/admin_config.dart';
 import '../models/product_model.dart';
-import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/locale_provider.dart';
 import '../services/cloudinary_service.dart';
@@ -240,7 +240,6 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
   Future<void> _addCustomToCart() async {
     final loc = context.read<LocaleProvider>();
     final cart = context.read<CartProvider>();
-    final user = context.read<AuthProvider>().user;
 
     if (_processedPrintBytes == null && _selectedResult == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -280,10 +279,11 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
       }
 
       final sideLabel = _isBackView ? loc.t('lab_back') : loc.t('lab_front');
+      // Asigna `AdminConfig.customLabSellerId` para que las compras y mensajes del Custom Lab lleguen solo al Admin.
       final customProduct = ProductModel(
         id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
-        sellerId: user?.uid ?? 'custom_lab',
-        storeName: 'M-Commerce Lab',
+        sellerId: AdminConfig.customLabSellerId,
+        storeName: AdminConfig.customLabStoreName,
         title: _promptController.text.trim().isNotEmpty
             ? '${loc.t('lab_custom_title')} ($sideLabel): ${_promptController.text.trim()}'
             : '${loc.t('lab_custom_title')} ($sideLabel)',

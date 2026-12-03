@@ -7,7 +7,8 @@ Permite a los usuarios crear cuenta, iniciar sesión con correo/contraseña o co
 
 | Archivo | Propósito |
 | :--- | :--- |
-| `lib/models/user_model.dart` | Modelo de usuario (`uid`, `name`, `email`, `photoUrl`, `phone`, `bio`, `address`, `isSeller`, `storeName`, `createdAt`). |
+| `lib/config/admin_config.dart` | Credenciales iniciales e identificador exclusivo (`mcommerce_admin_lab`) de la cuenta Administradora oficial receptora del Custom Lab. |
+| `lib/models/user_model.dart` | Modelo de usuario (`uid`, `name`, `email`, `isSeller`, `isAdmin`, `sellerIdentities`, `storeName`, `createdAt`). |
 | `lib/services/auth_service.dart` | Comunicación directa con Firebase Auth, Google Sign-In v7.x y la colección `users` en Firestore. |
 | `lib/providers/auth_provider.dart` | Estado reactivo de sesión (`_user`, `_isLoading`, `_isInitializing`, `_errorMessage`) y manejo de errores. |
 | `lib/screens/login_screen.dart` | Interfaz de inicio de sesión ("Bienvenido"), registro, diálogo de restablecer contraseña y botón de Google. |

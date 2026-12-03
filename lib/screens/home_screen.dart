@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/order_model.dart';
+import '../models/user_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import '../services/chat_service.dart';
@@ -40,9 +41,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final uid = context.watch<AuthProvider>().user?.uid;
-    if (uid != _listeningUid) {
-      _bindNotificationListener(uid);
+    final user = context.watch<AuthProvider>().user;
+    if (user?.uid != _listeningUid) {
+      _bindNotificationListener(user);
     }
   }
 
@@ -53,17 +54,21 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Conecta el listener en tiempo real para mostrar un aviso flotante cuando entra un mensaje nuevo.
-  void _bindNotificationListener(String? uid) {
+  void _bindNotificationListener(UserModel? user) {
     _conversationsSub?.cancel();
-    _listeningUid = uid;
+    _listeningUid = user?.uid;
     _initialLoadDone = false;
     _knownMessageTimes.clear();
 
-    if (uid == null || uid.isEmpty) return;
+    if (user == null || user.uid.isEmpty) return;
+    final myIdentities = user.sellerIdentities;
 
-    _conversationsSub = _chatService.getUserConversationsStream(uid).listen((
-      orders,
-    ) {
+    _conversationsSub = _chatService
+        .getUserConversationsStream(
+          uid: user.uid,
+          sellerIdentities: myIdentities,
+        )
+        .listen((orders) {
       if (!mounted) return;
 
       // En la primera lectura solo memoriza el estado actual sin disparar alertas viejas.
@@ -86,10 +91,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
         final isNewArrival =
             previousTime == null || msgTime.isAfter(previousTime);
-        final isIncomingFromOther =
-            order.lastSenderId != null && order.lastSenderId != uid;
+        final isIncomingFromOther = order.lastSenderId != null &&
+            !myIdentities.contains(order.lastSenderId);
 
-        if (isNewArrival && isIncomingFromOther && order.hasUnreadFor(uid)) {
+        if (isNewArrival &&
+            isIncomingFromOther &&
+            order.hasUnreadForIds(myIdentities)) {
           _showIncomingMessageBanner(order);
         }
       }

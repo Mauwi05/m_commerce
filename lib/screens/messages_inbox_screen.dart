@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -9,8 +10,8 @@ import '../theme/app_theme.dart';
 import '../widgets/payment_status_badge.dart';
 import 'order_chat_screen.dart';
 
-/// Bandeja unificada de mensajes donde el usuario consulta todos sus chats activos
-/// tanto de compras realizadas como de ventas recibidas en su tienda.
+/// Bandeja unificada de mensajes donde cada conversación está ligada directamente
+/// al vendedor dueño del producto (y al Administrador en el caso del Custom Lab).
 class MessagesInboxScreen extends StatelessWidget {
   const MessagesInboxScreen({super.key});
 
@@ -44,7 +45,10 @@ class MessagesInboxScreen extends StatelessWidget {
         title: Text(loc.t('messages_title')),
       ),
       body: StreamBuilder<List<OrderModel>>(
-        stream: chatService.getUserConversationsStream(user.uid),
+        stream: chatService.getUserConversationsStream(
+          uid: user.uid,
+          sellerIdentities: user.sellerIdentities,
+        ),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -86,16 +90,20 @@ class MessagesInboxScreen extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final order = conversations[index];
-              // Determina si esta conversación tiene mensajes nuevos sin leer para el usuario actual.
-              final isUnread = order.hasUnreadFor(user.uid);
-              // Identifica si el usuario participa como Comprador o como Vendedor en este pedido.
+              // Verifica si esta conversación tiene mensajes nuevos sin leer para este usuario o Admin.
+              final isUnread = order.hasUnreadForIds(user.sellerIdentities);
+              // Identifica si el usuario participa como Comprador o como Vendedor/Admin del producto.
               final isBuyer = order.buyerId == user.uid;
-              // Nombre comercial de la tienda (si soy comprador) o del cliente (si soy vendedor).
+              // Nombre comercial de la tienda vendedora (si soy comprador) o nombre del cliente (si soy vendedor/Admin).
               final counterparty = order.counterpartyName(
                 user.uid,
                 fallbackStore: loc.t('store_prefix'),
               );
-              // Etiqueta traducida del rol ('Compra' o 'Venta') para distinguir el origen del chat.
+              // Nombre resumido del producto ligado a este chat.
+              final productTitle = order.primaryProductTitle;
+              // Miniatura del producto ligado a esta conversación.
+              final productImage = order.primaryProductImage;
+              // Etiqueta traducida del rol ('Compra' o 'Venta').
               final roleLabel =
                   isBuyer ? loc.t('role_purchase') : loc.t('role_sale');
               // Hora o día de la última actividad registrada en esta conversación.
@@ -104,12 +112,14 @@ class MessagesInboxScreen extends StatelessWidget {
               // Verifica si ya existe al menos un mensaje enviado dentro del pedido.
               final hasLastMsg = order.lastMessage != null &&
                   order.lastMessage!.trim().isNotEmpty;
-              // Texto resumido de vista previa que aparece debajo del folio.
+              // Texto resumido de vista previa que aparece en la parte inferior de la tarjeta.
               final previewText = hasLastMsg
                   ? order.lastMessage!.trim()
                   : loc.t('no_messages_yet');
               // Indica si el último mensaje fue enviado por el propio usuario actual.
-              final sentByMe = order.lastSenderId == user.uid && hasLastMsg;
+              final sentByMe =
+                  user.sellerIdentities.contains(order.lastSenderId) &&
+                      hasLastMsg;
 
               return GestureDetector(
                 onTap: () {
@@ -121,7 +131,7 @@ class MessagesInboxScreen extends StatelessWidget {
                   );
                 },
                 child: Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(14),
                   decoration: AppTheme.platinumCardDecoration(
                     radius: 20,
                     elevated: isUnread,
@@ -129,27 +139,45 @@ class MessagesInboxScreen extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Avatar circular con indicador de rol (tienda o comprador) y punto de no leído
+                      // Miniatura del artículo comprado con punto indicador si hay mensajes sin leer
                       Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor: isBuyer
-                                ? AppColors.primary
-                                : AppColors.aiAccent,
-                            child: Icon(
-                              isBuyer
-                                  ? Icons.storefront_rounded
-                                  : Icons.shopping_bag_outlined,
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
                               color: Colors.white,
-                              size: 22,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 1.5,
+                              ),
                             ),
+                            clipBehavior: Clip.antiAlias,
+                            child: productImage != null
+                                ? CachedNetworkImage(
+                                    imageUrl: productImage,
+                                    fit: BoxFit.cover,
+                                    memCacheWidth: 160,
+                                    errorWidget: (_, _, _) => Icon(
+                                      isBuyer
+                                          ? Icons.storefront_rounded
+                                          : Icons.shopping_bag_outlined,
+                                      color: AppColors.primary,
+                                    ),
+                                  )
+                                : Icon(
+                                    isBuyer
+                                        ? Icons.storefront_rounded
+                                        : Icons.shopping_bag_outlined,
+                                    color: AppColors.primary,
+                                  ),
                           ),
                           if (isUnread)
                             Positioned(
-                              right: -2,
-                              top: -2,
+                              right: -3,
+                              top: -3,
                               child: Container(
                                 width: 13,
                                 height: 13,
@@ -201,7 +229,20 @@ class MessagesInboxScreen extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 4),
+                            if (productTitle.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                productTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.aiAccent,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 5),
                             Row(
                               children: [
                                 Container(
@@ -226,7 +267,7 @@ class MessagesInboxScreen extends StatelessWidget {
                                 PaymentStatusBadge(isPaid: order.isPaid),
                               ],
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 7),
                             Row(
                               children: [
                                 if (sentByMe) ...[

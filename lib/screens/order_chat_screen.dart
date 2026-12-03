@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../config/admin_config.dart';
 import '../models/order_model.dart';
+import '../models/user_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import '../services/chat_service.dart';
 import '../theme/app_theme.dart';
 
-/// Chat en tiempo real entre Comprador y Vendedor vinculado a un pedido específico (`orders/{id}/messages`).
+/// Chat directo 1 a 1 en tiempo real entre el Comprador y el Vendedor dueño del producto
+/// (o el perfil de Administrador cuando el artículo proviene del Estudio de Diseño 3D Custom Lab).
 /// Incluye confirmación de envío (✓) y confirmación de lectura en vivo (✓✓).
 class OrderChatScreen extends StatefulWidget {
-  // Pedido sobre el cual conversan el comprador y el vendedor.
+  // Pedido individual del vendedor sobre el cual conversan ambas partes.
   final OrderModel order;
 
   const OrderChatScreen({super.key, required this.order});
@@ -34,14 +37,14 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   @override
   void initState() {
     super.initState();
-    // Al abrir la pantalla, limpia la alerta de no leído del pedido para el usuario actual.
+    // Al abrir la pantalla, limpia la alerta de no leído del pedido para el usuario/Admin actual.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final uid = context.read<AuthProvider>().user?.uid;
-      if (uid != null) {
+      final user = context.read<AuthProvider>().user;
+      if (user != null) {
         _chatService.markMessagesAsRead(
           orderId: widget.order.id,
-          currentUserId: uid,
+          readerIdentities: user.sellerIdentities,
         );
       }
     });
@@ -54,13 +57,28 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
     super.dispose();
   }
 
+  /// Determina si un mensaje fue enviado por el usuario actual (contemplando identidad de Admin en Custom Lab).
+  bool _isSentByCurrentUser(OrderMessageModel msg, UserModel? currentUser) {
+    if (currentUser == null) return false;
+    if (msg.senderId == currentUser.uid) return true;
+    // Si el Admin está atendiendo una venta del Custom Lab donde otro usuario es el comprador.
+    if (currentUser.uid != widget.order.buyerId &&
+        currentUser.sellerIdentities.contains(msg.senderId)) {
+      return true;
+    }
+    return false;
+  }
+
   /// Detecta mensajes entrantes aún no marcados como `isRead` y actualiza su visto (`✓✓`) en Firestore.
-  void _syncReadReceipts(String? currentUid, List<OrderMessageModel> messages) {
-    if (currentUid == null || currentUid.isEmpty) return;
+  void _syncReadReceipts(
+    UserModel? currentUser,
+    List<OrderMessageModel> messages,
+  ) {
+    if (currentUser == null || currentUser.sellerIdentities.isEmpty) return;
 
     final pendingIds = messages
         .where((m) =>
-            m.senderId != currentUid &&
+            !_isSentByCurrentUser(m, currentUser) &&
             !m.isRead &&
             !_markedReadIds.contains(m.id))
         .map((m) => m.id)
@@ -73,12 +91,12 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
       if (!mounted) return;
       _chatService.markMessagesAsRead(
         orderId: widget.order.id,
-        currentUserId: currentUid,
+        readerIdentities: currentUser.sellerIdentities,
       );
     });
   }
 
-  /// Envía el mensaje escrito y notifica a la contraparte del pedido.
+  /// Envía el mensaje escrito y notifica únicamente al vendedor dueño del producto (o al comprador).
   Future<void> _handleSend() async {
     final text = _msgController.text.trim();
     if (text.isEmpty || _isSending) return;
@@ -86,11 +104,18 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
     final user = context.read<AuthProvider>().user;
     if (user == null) return;
 
-    final senderLabel = user.isSeller &&
-            widget.order.sellerIds.contains(user.uid) &&
-            user.uid != widget.order.buyerId
-        ? (user.storeName ?? user.name)
-        : user.name;
+    final isActingAsSeller = user.uid != widget.order.buyerId &&
+        widget.order.belongsToSellerIds(user.sellerIdentities);
+
+    // Si responde el Admin en un pedido del Custom Lab, firma con 'M-Commerce Lab'; si es vendedor, con su tienda.
+    final String senderLabel;
+    if (isActingAsSeller) {
+      senderLabel = widget.order.sellerIds.contains(AdminConfig.customLabSellerId)
+          ? AdminConfig.customLabStoreName
+          : (user.storeName ?? user.name);
+    } else {
+      senderLabel = user.name;
+    }
 
     setState(() => _isSending = true);
     _msgController.clear();
@@ -101,7 +126,9 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
         senderId: user.uid,
         senderName: senderLabel,
         text: text,
-        recipientIds: widget.order.recipientIdsFor(user.uid),
+        recipientIds: widget.order.recipientIdsForSenderIds(
+          user.sellerIdentities,
+        ),
       );
 
       if (_scrollController.hasClients) {
@@ -127,6 +154,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
             fallbackStore: loc.t('store_prefix'),
           )
         : '';
+    final productSummary = widget.order.primaryProductTitle;
 
     return Scaffold(
       appBar: AppBar(
@@ -134,14 +162,20 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${loc.t('chat_title')} · #$shortId',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              counterparty.isNotEmpty
+                  ? '$counterparty · #$shortId'
+                  : '${loc.t('chat_title')} · #$shortId',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
             ),
-            if (counterparty.isNotEmpty)
+            if (productSummary.isNotEmpty)
               Text(
-                counterparty,
+                productSummary,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 11.5,
                   color: AppColors.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
@@ -161,7 +195,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
 
                 final messages = snapshot.data ?? [];
                 // Marca automáticamente como vistos los mensajes recibidos mientras el chat está abierto.
-                _syncReadReceipts(currentUser?.uid, messages);
+                _syncReadReceipts(currentUser, messages);
 
                 if (messages.isEmpty) {
                   return Center(
@@ -192,7 +226,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
                     final msg = messages[index];
-                    final isMe = msg.senderId == currentUser?.uid;
+                    final isMe = _isSentByCurrentUser(msg, currentUser);
                     final timeStr = DateFormat('HH:mm').format(msg.createdAt);
 
                     return Align(

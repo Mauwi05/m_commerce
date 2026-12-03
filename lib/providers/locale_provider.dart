@@ -243,6 +243,8 @@ class LocaleProvider extends ChangeNotifier {
         'Prueba con otra palabra clave o explora otra categoría.',
     'related_items_title': 'Artículos relacionados',
     'related_to_search': 'Artículos relacionados con tu búsqueda',
+    'admin_badge': 'ADMIN · CUSTOM LAB',
+    'open_seller_chats': 'Abrir chats con vendedores',
   };
 
   /// Diccionario en Inglés organizado con las mismas llaves exactas que `_es`.
@@ -465,5 +467,7 @@ class LocaleProvider extends ChangeNotifier {
         'Try a different keyword or browse another category.',
     'related_items_title': 'Related items',
     'related_to_search': 'Items related to your search',
+    'admin_badge': 'ADMIN · CUSTOM LAB',
+    'open_seller_chats': 'Open seller chats',
   };
 }

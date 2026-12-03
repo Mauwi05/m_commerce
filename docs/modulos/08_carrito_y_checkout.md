@@ -32,5 +32,5 @@ Implementa el flujo completo de compra del Marketplace: consulta detallada con t
    - Se eliminó el pago contra entrega para priorizar métodos trazables (`PayPal`, `Tarjeta` y `Transferencia`).
    - Al confirmar por transferencia, `OrderService.createOrder` inserta atómicamente en `orders/{id}/messages` un **mensaje automático de compra** solicitando la cuenta/CLABE al vendedor y ofrece un botón inmediato para abrir el chat.
    - El vendedor recibe el pedido en **Ventas Recibidas**, responde con sus datos bancarios y confirma el pago con `markOrderAsPaid`, actualizando `PaymentStatusBadge` a **Pagado** en vivo.
-4. **Compra atómica (`OrderService.createOrder`)**:
-   - Ejecuta un `WriteBatch` en Firestore que inserta el pedido en `orders` (incluyendo `sellerIds`), descuenta `FieldValue.increment(-item.quantity)` en `products` y registra el mensaje inicial si aplica.
+4. **Compra atómica separada por vendedor (`OrderService.createOrdersBySeller`)**:
+   - Agrupa los artículos del carrito por `sellerId` dentro de un único `WriteBatch`: descuenta `FieldValue.increment(-item.quantity)` en `products` y crea una orden + sala de chat independiente por cada vendedor involucrado (enrutando los artículos `custom_` exclusivamente hacia `AdminConfig.customLabSellerId` del Administrador).

@@ -31,9 +31,10 @@ class OrderDetailScreen extends StatelessWidget {
       builder: (context, snapshot) {
         final order = snapshot.data ?? initialOrder;
         final isPaid = order.isPaid;
+        // Identifica si quien consulta es el vendedor dueño del producto o el Admin del Custom Lab.
         final isSellerViewing = currentUser != null &&
             currentUser.uid != order.buyerId &&
-            order.sellerIds.contains(currentUser.uid);
+            order.belongsToSellerIds(currentUser.sellerIdentities);
 
         final shortId = order.shortFolio;
         final dateStr =

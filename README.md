@@ -20,7 +20,7 @@ Combina un catálogo multi-categoría en tiempo real (Moda, Tecnología, Videoju
   - Clic directo desde el carrito para inspeccionar el detalle del producto, control reactivo de inventario por talla (`S` a `Oversize`) y actualización atómica con `WriteBatch`.
   - Métodos de pago: **PayPal Sandbox** (OAuth2 + captura real en MXN, pestaña integrada en Android y páginas de retorno en Web), **Tarjetas guardadas** seguras (`marca`, `últimos 4 dígitos`, `vigencia`) y **Transferencia bancaria**.
   - Al elegir **Transferencia bancaria**, se envía automáticamente un mensaje al chat del pedido (`orders/{id}/messages`) solicitando la CLABE al vendedor, quien puede responder en vivo y confirmar el pago recibido.
-  - **Bandeja de Mensajes, Confirmaciones (`✓` / `✓✓`) y Notificaciones In-App:** Botón de mensajes con contador reactivo en el encabezado (`MessagesActionIcon`), bandeja unificada de conversaciones (`MessagesInboxScreen`), indicador de **Enviado (`✓`)** y **Visto (`✓✓`)** en tiempo real y avisos flotantes automáticos cuando llega un mensaje nuevo.
+  - **Bandeja de Mensajes por Vendedor, Perfil Admin, Confirmaciones (`✓` / `✓✓`) y Notificaciones In-App:** Al comprar artículos de distintos vendedores, el checkout genera órdenes y salas de chat independientes ligadas exclusivamente al vendedor dueño de cada producto (y enruta los diseños del **Custom Lab** únicamente al perfil Administrador `admin@mcommerce.com`). Incluye botón en el Header (`MessagesActionIcon`), bandeja unificada con foto del producto (`MessagesInboxScreen`), **Enviado (`✓`)** / **Visto (`✓✓`)** y alertas flotantes en tiempo real.
 - **100% Bilingüe (ES / EN) y Clean Code:** Cambio instantáneo entre Español e Inglés en todas las pantallas, componentes DRY reutilizables (`BrandAppBarTitle`, `CartActionIcon`, `PaymentStatusBadge`, `LogoutButton`, `GlassContainer`) y caché de memoria (`memCacheWidth`) para scroll a 60/120 FPS.
 
 ---
@@ -32,6 +32,7 @@ lib/
 ├── main.dart                         # Inicialización de Firebase, MultiProvider y AuthWrapper
 ├── firebase_options.dart             # Credenciales Firebase por plataforma
 ├── config/
+│   ├── admin_config.dart             # Perfil Administrador oficial receptor del Custom Lab
 │   ├── api_keys.example.dart         # Plantilla pública de claves API
 │   └── api_keys.dart                 # Claves privadas locales (ignorado en Git)
 ├── theme/

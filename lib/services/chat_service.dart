@@ -105,12 +105,14 @@ class ChatService {
   }
 
   /// Marca como vistos (`isRead: true`) los mensajes recibidos de la contraparte
-  /// y retira al usuario actual del arreglo `unreadBy` del pedido.
+  /// y retira todas las identidades del lector (`uid` + ID de Admin si aplica) de `unreadBy`.
   Future<void> markMessagesAsRead({
     required String orderId,
-    required String currentUserId,
+    required List<String> readerIdentities,
   }) async {
-    if (currentUserId.isEmpty) return;
+    final cleanIds =
+        readerIdentities.where((id) => id.trim().isNotEmpty).toSet().toList();
+    if (cleanIds.isEmpty) return;
 
     final orderRef = _firestore.collection('orders').doc(orderId);
 
@@ -121,12 +123,12 @@ class ChatService {
         .get();
 
     final incomingUnreadDocs = unreadSnap.docs
-        .where((doc) => (doc.data()['senderId'] ?? '') != currentUserId)
+        .where((doc) => !cleanIds.contains((doc.data()['senderId'] ?? '')))
         .toList();
 
     final batch = _firestore.batch();
     batch.update(orderRef, {
-      'unreadBy': FieldValue.arrayRemove([currentUserId]),
+      'unreadBy': FieldValue.arrayRemove(cleanIds),
     });
 
     for (final doc in incomingUnreadDocs) {
@@ -136,17 +138,21 @@ class ChatService {
     await batch.commit();
   }
 
-  /// Escucha todas las conversaciones donde el usuario participa como Comprador o como Vendedor,
-  /// ordenadas por actividad más reciente (`lastMessageAt` o `createdAt`).
-  Stream<List<OrderModel>> getUserConversationsStream(String uid) {
-    if (uid.isEmpty) return Stream.value(const []);
+  /// Escucha todas las conversaciones donde el usuario participa como Comprador, como Vendedor
+  /// del producto o como Administrador exclusivo del Custom Lab.
+  Stream<List<OrderModel>> getUserConversationsStream({
+    required String uid,
+    required List<String> sellerIdentities,
+  }) {
+    if (uid.isEmpty && sellerIdentities.isEmpty) return Stream.value(const []);
 
     return _firestore.collection('orders').snapshots().map((snapshot) {
       final conversations = snapshot.docs
           .map((doc) => OrderModel.fromMap(doc.id, doc.data()))
           .where(
             (order) =>
-                order.buyerId == uid || order.sellerIds.contains(uid),
+                order.buyerId == uid ||
+                order.belongsToSellerIds(sellerIdentities),
           )
           .toList();
 
@@ -160,13 +166,15 @@ class ChatService {
     });
   }
 
-  /// Devuelve en tiempo real el número de conversaciones con mensajes sin leer para el badge del Header.
-  Stream<int> getUnreadConversationsCountStream(String uid) {
-    if (uid.isEmpty) return Stream.value(0);
+  /// Devuelve en tiempo real el número de conversaciones sin leer para el badge del Header.
+  Stream<int> getUnreadConversationsCountStream(List<String> readerIdentities) {
+    final cleanIds =
+        readerIdentities.where((id) => id.trim().isNotEmpty).toSet().toList();
+    if (cleanIds.isEmpty) return Stream.value(0);
 
     return _firestore
         .collection('orders')
-        .where('unreadBy', arrayContains: uid)
+        .where('unreadBy', arrayContainsAny: cleanIds)
         .snapshots()
         .map((snapshot) => snapshot.docs.length);
   }

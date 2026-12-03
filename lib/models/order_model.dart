@@ -77,11 +77,36 @@ class OrderModel {
   /// Indica si el usuario `uid` tiene mensajes sin leer en esta conversación.
   bool hasUnreadFor(String uid) => unreadBy.contains(uid);
 
+  /// Indica si cualquiera de las identidades de un usuario (ej. UID + Custom Lab Admin) tiene mensajes sin leer.
+  bool hasUnreadForIds(List<String> ids) => ids.any(unreadBy.contains);
+
+  /// Comprueba si el pedido pertenece a alguna de las identidades de vendedor proporcionadas.
+  bool belongsToSellerIds(List<String> ids) => ids.any(sellerIds.contains);
+
   /// Devuelve los UIDs de los destinatarios que deben recibir notificación cuando `senderUid` envía un mensaje.
-  List<String> recipientIdsFor(String senderUid) {
+  List<String> recipientIdsFor(String senderUid) =>
+      recipientIdsForSenderIds([senderUid]);
+
+  /// Calcula los destinatarios excluyendo todas las identidades del remitente (soporta perfil Admin).
+  List<String> recipientIdsForSenderIds(List<String> senderIds) {
     final participants = <String>{buyerId, ...sellerIds}
-      ..removeWhere((uid) => uid.isEmpty || uid == senderUid);
+      ..removeWhere((id) => id.isEmpty || senderIds.contains(id));
     return participants.toList();
+  }
+
+  /// Nombre resumido del artículo principal de esta conversación para mostrarlo en la bandeja de mensajes.
+  String get primaryProductTitle {
+    if (items.isEmpty) return '';
+    final firstTitle = (items.first['title'] ?? '').toString().trim();
+    if (items.length <= 1) return firstTitle;
+    return '$firstTitle (+${items.length - 1})';
+  }
+
+  /// URL de la miniatura del primer artículo de este pedido (opcional).
+  String? get primaryProductImage {
+    if (items.isEmpty) return null;
+    final url = (items.first['imageUrl'] ?? '').toString().trim();
+    return url.isNotEmpty ? url : null;
   }
 
   /// Obtiene el nombre de la contraparte en el chat según quién esté viendo la conversación.

@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../config/admin_config.dart';
 import '../models/user_model.dart';
 
 /// Servicio encargado de hablar directamente con Firebase Auth, Google Sign-In y la colección `users`.
@@ -45,12 +46,15 @@ class AuthService {
 
     await user.updateDisplayName(name.trim());
 
+    final isAdminAccount = AdminConfig.isAdminEmail(email);
     final newUser = UserModel(
       uid: user.uid,
       name: name.trim(),
       email: email.trim(),
       photoUrl: user.photoURL,
-      isSeller: false,
+      isSeller: isAdminAccount,
+      isAdmin: isAdminAccount,
+      storeName: isAdminAccount ? AdminConfig.customLabStoreName : null,
       createdAt: DateTime.now(),
     );
 
@@ -59,19 +63,68 @@ class AuthService {
   }
 
   /// 2. Inicia sesión con correo y contraseña y recupera su información desde Firestore.
+  /// Si es el primer ingreso del correo oficial de Admin, auto-aprovisiona su cuenta y tienda del Custom Lab.
   Future<UserModel?> signInWithEmail({
     required String email,
     required String password,
   }) async {
-    final UserCredential credential = await _auth.signInWithEmailAndPassword(
-      email: email.trim(),
-      password: password.trim(),
-    );
+    final cleanEmail = email.trim();
+    final cleanPassword = password.trim();
+    UserCredential credential;
+
+    try {
+      credential = await _auth.signInWithEmailAndPassword(
+        email: cleanEmail,
+        password: cleanPassword,
+      );
+    } on FirebaseAuthException catch (authError) {
+      final canBootstrapAdmin = AdminConfig.isAdminEmail(cleanEmail) &&
+          cleanPassword == AdminConfig.adminBootstrapPassword &&
+          (authError.code == 'user-not-found' ||
+              authError.code == 'invalid-credential');
+
+      if (!canBootstrapAdmin) rethrow;
+
+      try {
+        // Crea automáticamente la cuenta oficial de Admin en su primer inicio de sesión.
+        credential = await _auth.createUserWithEmailAndPassword(
+          email: AdminConfig.adminEmail,
+          password: cleanPassword,
+        );
+        await credential.user?.updateDisplayName(AdminConfig.adminDisplayName);
+      } on FirebaseAuthException catch (createError) {
+        // Si el correo de Admin ya existía con otra contraseña modificada, respeta el error original.
+        if (createError.code == 'email-already-in-use') {
+          throw authError;
+        }
+        rethrow;
+      }
+    }
 
     final User? user = credential.user;
     if (user == null) return null;
 
-    return await getUserData(user.uid);
+    final existing = await getUserData(user.uid);
+    if (existing != null) return existing;
+
+    // Si aún no existía el documento en Firestore (ej. cuenta Admin recién creada), lo inicializa.
+    final isAdminAccount = AdminConfig.isAdminEmail(cleanEmail);
+    final createdProfile = UserModel(
+      uid: user.uid,
+      name: user.displayName ??
+          (isAdminAccount ? AdminConfig.adminDisplayName : 'Usuario'),
+      email: cleanEmail,
+      photoUrl: user.photoURL,
+      isSeller: isAdminAccount,
+      isAdmin: isAdminAccount,
+      storeName: isAdminAccount ? AdminConfig.customLabStoreName : null,
+      createdAt: DateTime.now(),
+    );
+    await _firestore
+        .collection('users')
+        .doc(user.uid)
+        .set(createdProfile.toMap());
+    return createdProfile;
   }
 
   /// 3. Inicia sesión con Google tanto en Web (Popup) como en Android/iOS.
@@ -131,10 +184,22 @@ class AuthService {
   }
 
   /// 4. Consulta los datos completos del usuario desde la colección `users`.
+  /// Garantiza que el correo oficial de Admin conserve siempre permisos `isAdmin` e `isSeller`.
   Future<UserModel?> getUserData(String uid) async {
-    final doc = await _firestore.collection('users').doc(uid).get();
+    final docRef = _firestore.collection('users').doc(uid);
+    final doc = await docRef.get();
     if (doc.exists && doc.data() != null) {
-      return UserModel.fromMap(doc.data()!);
+      final raw = doc.data()!;
+      final parsed = UserModel.fromMap(raw);
+      if (AdminConfig.isAdminEmail(parsed.email) &&
+          (raw['isAdmin'] != true || raw['isSeller'] != true)) {
+        await docRef.update({
+          'isAdmin': true,
+          'isSeller': true,
+          'storeName': parsed.storeName ?? AdminConfig.customLabStoreName,
+        });
+      }
+      return parsed;
     }
     return null;
   }

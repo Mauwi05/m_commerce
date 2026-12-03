@@ -20,7 +20,10 @@ Agrupa las funciones avanzadas de comunicación en tiempo real y descubrimiento 
 | `lib/utils/product_search_helper.dart` | Normalizador de texto sin acentos, diccionario semántico por categoría y generador de coincidencias directas + artículos relacionados. |
 
 ## Funcionamiento interno
-1. **Confirmaciones de envío y lectura sin índices compuestos:**
+1. **Aislamiento por Vendedor y Enrutamiento Exclusivo del Custom Lab al Admin:**
+   - Cada producto del catálogo pertenece al `sellerId` del vendedor que lo publicó, mientras que las prendas creadas en `CustomLabScreen` asignan `AdminConfig.customLabSellerId` (`mcommerce_admin_lab`).
+   - En `OrderService.createOrdersBySeller`, si un carrito combina artículos de distintos vendedores, se genera una orden y conversación 1 a 1 independiente por cada `sellerId`. Así ningún vendedor ve mensajes ni cuentas bancarias de otro vendedor, y todos los pedidos/chats del Custom Lab llegan **únicamente** al perfil Administrador (`admin@mcommerce.com`).
+2. **Confirmaciones de envío y lectura sin índices compuestos:**
    - Al enviar un mensaje, `ChatService.sendMessage` guarda la burbuja con `isRead: false` (`✓ Enviado`) e inserta el UID del destinatario en `orders/{orderId}.unreadBy` mediante `FieldValue.arrayUnion`.
    - Cuando el destinatario abre `OrderChatScreen` (o ya está dentro cuando llega el mensaje), `_syncReadReceipts` invoca `markMessagesAsRead`, retirando su UID de `unreadBy` y actualizando `isRead: true` (`✓✓ Visto` en azul cielo `#38BDF8`).
 2. **Notificaciones In-App sin alertas falsas al arrancar:**

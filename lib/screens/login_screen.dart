@@ -263,32 +263,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ? loc.t('login_password_short')
                           : null,
                     ),
-                    if (_isLogin) ...[
-                      const SizedBox(height: 4),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: isLoading
-                              ? null
-                              : () => _showResetPasswordDialog(loc),
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                          ),
-                          child: Text(
-                            loc.t('forgot_password'),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                    ] else
-                      const SizedBox(height: 24),
+                    const SizedBox(height: 24),
                     FilledButton(
                       onPressed: isLoading ? null : _submitForm,
                       child: isLoading
@@ -335,8 +310,35 @@ class _LoginScreenState extends State<LoginScreen> {
                         _isLogin
                             ? loc.t('login_no_account')
                             : loc.t('login_have_account'),
+                        textAlign: TextAlign.center,
                       ),
                     ),
+                    // Enlace centrado justo debajo de "Regístrate aquí" para restablecer contraseña
+                    if (_isLogin) ...[
+                      const SizedBox(height: 2),
+                      Center(
+                        child: TextButton(
+                          onPressed: isLoading
+                              ? null
+                              : () => _showResetPasswordDialog(loc),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                          ),
+                          child: Text(
+                            loc.t('forgot_password'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -13,6 +13,7 @@ import '../services/paypal_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/currency_formatter.dart';
 import '../widgets/payment_status_badge.dart';
+import 'messages_inbox_screen.dart';
 import 'order_chat_screen.dart';
 
 /// Pantalla de cierre de compra con soporte para PayPal Sandbox, tarjetas guardadas
@@ -307,59 +308,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
 
       final cartItems = List.of(cart.items);
-      final sellerIds = cartItems
-          .map((item) => item.product.sellerId)
-          .where((s) => s.isNotEmpty)
-          .toSet()
-          .toList();
-
-      final order = OrderModel(
-        id: '',
+      // Crea una orden y chat independiente por cada vendedor (y hacia el Admin si hay prendas del Custom Lab).
+      final createdOrders = await _orderService.createOrdersBySeller(
         buyerId: user.uid,
         buyerName: user.name,
         buyerEmail: user.email,
-        sellerIds: sellerIds,
+        buyerIdentities: user.sellerIdentities,
         shippingAddress: _addressController.text.trim(),
         phone: _phoneController.text.trim(),
         paymentMethod: _paymentMethod,
         paymentStatus: paymentStatus,
         transactionId: transactionId,
         paymentDetails: paymentDetails,
-        items: cartItems.map((item) => item.toOrderItemMap()).toList(),
-        total: cart.totalAmount,
-        createdAt: DateTime.now(),
-      );
-
-      final orderId = await _orderService.createOrder(
-        order: order,
         cartItems: cartItems,
         initialAutoMessage: _paymentMethod == 'transfer'
             ? loc.t('transfer_auto_msg')
             : null,
       );
 
-      final createdOrder = OrderModel(
-        id: orderId,
-        buyerId: order.buyerId,
-        buyerName: order.buyerName,
-        buyerEmail: order.buyerEmail,
-        sellerIds: order.sellerIds,
-        shippingAddress: order.shippingAddress,
-        phone: order.phone,
-        paymentMethod: order.paymentMethod,
-        paymentStatus: order.paymentStatus,
-        transactionId: order.transactionId,
-        paymentDetails: order.paymentDetails,
-        items: order.items,
-        total: order.total,
-        createdAt: order.createdAt,
-      );
-
       cart.clearCart();
 
       if (!mounted) return;
       await _showSuccessDialog(
-        order: createdOrder,
+        orders: createdOrders,
         loc: loc,
       );
     } catch (e) {
@@ -456,13 +427,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   /// Muestra el comprobante final diferenciando pagos liquidados (`paid`) de pendientes (`pending`)
-  /// y ofrece acceso inmediato al chat con el vendedor para coordinar transferencia o entrega.
+  /// y abre el chat directo con el vendedor (o la bandeja de mensajes si hubo varios vendedores).
   Future<void> _showSuccessDialog({
-    required OrderModel order,
+    required List<OrderModel> orders,
     required LocaleProvider loc,
   }) async {
-    final isPaid = order.isPaid;
-    final transactionId = order.transactionId;
+    final firstOrder = orders.first;
+    final isPaid = firstOrder.isPaid;
+    final transactionId = firstOrder.transactionId;
+    final foliosText = orders.map((o) => '#${o.shortFolio}').join(' · ');
 
     await showDialog(
       context: context,
@@ -504,7 +477,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Column(
                 children: [
                   Text(
-                    '${loc.t('order_id_label')}: #${order.shortFolio}',
+                    '${loc.t('order_id_label')}: $foliosText',
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 13,
@@ -539,12 +513,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   nav.popUntil((route) => route.isFirst);
                   nav.push(
                     MaterialPageRoute(
-                      builder: (_) => OrderChatScreen(order: order),
+                      builder: (_) => orders.length == 1
+                          ? OrderChatScreen(order: firstOrder)
+                          : const MessagesInboxScreen(),
                     ),
                   );
                 },
                 icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                label: Text(loc.t('open_seller_chat')),
+                label: Text(
+                  orders.length == 1
+                      ? loc.t('open_seller_chat')
+                      : loc.t('open_seller_chats'),
+                ),
               ),
               const SizedBox(height: 8),
               OutlinedButton(

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:m_commers/config/admin_config.dart';
 import 'package:m_commers/models/order_model.dart';
 import 'package:m_commers/models/product_model.dart';
+import 'package:m_commers/models/user_model.dart';
 import 'package:m_commers/providers/cart_provider.dart';
 import 'package:m_commers/providers/locale_provider.dart';
 import 'package:m_commers/services/chat_service.dart';
@@ -95,6 +97,65 @@ void main() {
       expect(order.recipientIdsFor('seller_a'), contains('buyer_1'));
       expect(order.counterpartyName('buyer_1'), 'Urban Shop, Tech MX');
       expect(order.counterpartyName('seller_a'), 'Ana');
+    });
+
+    // Verifica que los pedidos del Custom Lab solo pertenezcan al perfil Admin y no a otros vendedores.
+    test('Admin profile exclusively manages Custom Lab orders and chat recipients', () {
+      final adminUser = UserModel.fromMap({
+        'uid': 'uid_admin_real',
+        'name': 'Admin',
+        'email': AdminConfig.adminEmail,
+      });
+      final regularSeller = UserModel.fromMap({
+        'uid': 'uid_vendedor_1',
+        'name': 'Carlos',
+        'email': 'carlos@tienda.com',
+        'isSeller': true,
+        'storeName': 'Tienda Carlos',
+      });
+      final customLabOrder = OrderModel.fromMap('ord_lab_01', {
+        'buyerId': 'uid_comprador_1',
+        'buyerName': 'Lucía',
+        'buyerEmail': 'lucia@test.com',
+        'sellerIds': [AdminConfig.customLabSellerId],
+        'shippingAddress': 'Calle 10',
+        'phone': '5500001111',
+        'paymentMethod': 'transfer',
+        'unreadBy': [AdminConfig.customLabSellerId],
+        'items': [
+          {
+            'productId': 'custom_123',
+            'title': 'Prenda Personalizada IA (Frente)',
+            'sellerId': AdminConfig.customLabSellerId,
+            'storeName': AdminConfig.customLabStoreName,
+            'subtotal': 499,
+          },
+        ],
+        'total': 499,
+      });
+
+      expect(adminUser.isAdmin, isTrue);
+      expect(
+        adminUser.sellerIdentities,
+        containsAll(['uid_admin_real', AdminConfig.customLabSellerId]),
+      );
+      expect(
+        customLabOrder.belongsToSellerIds(adminUser.sellerIdentities),
+        isTrue,
+      );
+      expect(
+        customLabOrder.belongsToSellerIds(regularSeller.sellerIdentities),
+        isFalse,
+      );
+      expect(
+        customLabOrder.hasUnreadForIds(adminUser.sellerIdentities),
+        isTrue,
+      );
+      // Cuando el Admin responde, el único destinatario debe ser el comprador
+      expect(
+        customLabOrder.recipientIdsForSenderIds(adminUser.sellerIdentities),
+        equals(['uid_comprador_1']),
+      );
     });
 
     // 4. Verifica parseo de mensaje automático y banderas de confirmación (`✓` / `✓✓`) en OrderMessageModel.
