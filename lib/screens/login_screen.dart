@@ -90,12 +90,25 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
-                      Icons.storefront_rounded,
-                      size: 64,
-                      color: Color(0xFF1E1E2C),
+                    Center(
+                      child: Image.asset(
+                        'assets/icon/app_logo_transparent.png',
+                        height: 92,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                      ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'M-COMMERCE',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.8,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     Text(
                       _isLogin ? 'Bienvenido de vuelta' : 'Crea tu cuenta',
                       textAlign: TextAlign.center,

@@ -57,8 +57,11 @@ class PayPalService {
   Future<PayPalOrderInit> createOrder({required double amountMxn}) async {
     final token = await _getAccessToken();
 
-    final redirectBase = kIsWeb
-        ? Uri.base.origin
+    final returnUrl = kIsWeb
+        ? '${Uri.base.origin}/paypal-success.html'
+        : 'https://example.com';
+    final cancelUrl = kIsWeb
+        ? '${Uri.base.origin}/paypal-cancel.html'
         : 'https://example.com';
 
     final response = await http.post(
@@ -80,8 +83,8 @@ class PayPalService {
         'application_context': {
           'brand_name': 'M-Commerce',
           'user_action': 'PAY_NOW',
-          'return_url': '$redirectBase/paypal-success.html',
-          'cancel_url': '$redirectBase/paypal-cancel.html',
+          'return_url': returnUrl,
+          'cancel_url': cancelUrl,
         },
       }),
     );

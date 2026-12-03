@@ -76,6 +76,11 @@ class CartScreen extends StatelessWidget {
                         child: CachedNetworkImage(
                           imageUrl: item.product.imageUrl,
                           fit: BoxFit.cover,
+                          memCacheWidth: 250,
+                          errorWidget: (_, _, _) => const Icon(
+                            Icons.image_not_supported_outlined,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 14),

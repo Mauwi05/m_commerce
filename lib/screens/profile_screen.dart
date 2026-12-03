@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -67,7 +68,25 @@ class ProfileScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(loc.t('profile_title')),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/icon/app_logo_transparent.png',
+              width: 28,
+              height: 28,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                loc.t('profile_title'),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: const [
           LogoutButton(),
           SizedBox(width: 8),
@@ -97,7 +116,7 @@ class ProfileScreen extends StatelessWidget {
                         radius: 32,
                         backgroundColor: AppColors.primary,
                         backgroundImage: user.photoUrl != null
-                            ? NetworkImage(user.photoUrl!)
+                            ? CachedNetworkImageProvider(user.photoUrl!)
                             : null,
                         child: user.photoUrl == null
                             ? Text(
@@ -276,11 +295,21 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             ),
                             clipBehavior: Clip.antiAlias,
-                            child: Image.network(
-                              product.imageUrl,
+                            child: CachedNetworkImage(
+                              imageUrl: product.imageUrl,
                               width: 58,
                               height: 58,
                               fit: BoxFit.cover,
+                              memCacheWidth: 200,
+                              errorWidget: (_, _, _) => const SizedBox(
+                                width: 58,
+                                height: 58,
+                                child: Icon(
+                                  Icons.image_not_supported_outlined,
+                                  color: AppColors.textSecondary,
+                                  size: 20,
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 14),

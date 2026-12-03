@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Permiso obligatorio en modo Release para Firebase, Cloudinary, Serper y PayPal -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
-        android:label="m_commers"
+        android:label="M-Commerce"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -40,6 +43,11 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Requerido en Android 11+ para abrir la pasarela segura HTTPS de PayPal con url_launcher -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>

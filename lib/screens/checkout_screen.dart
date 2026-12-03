@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -265,7 +266,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
         await launchUrl(
           Uri.parse(init.approveUrl),
-          mode: LaunchMode.externalApplication,
+          mode: kIsWeb
+              ? LaunchMode.externalApplication
+              : LaunchMode.inAppBrowserView,
         );
 
         if (!mounted) return;
@@ -366,7 +369,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               TextButton.icon(
                 onPressed: () => launchUrl(
                   Uri.parse(init.approveUrl),
-                  mode: LaunchMode.externalApplication,
+                  mode: kIsWeb
+                      ? LaunchMode.externalApplication
+                      : LaunchMode.inAppBrowserView,
                 ),
                 icon: const Icon(Icons.open_in_new, size: 16),
                 label: Text(loc.t('paypal_reopen')),

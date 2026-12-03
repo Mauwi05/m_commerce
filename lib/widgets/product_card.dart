@@ -53,6 +53,7 @@ class ProductCard extends StatelessWidget {
                     child: CachedNetworkImage(
                       imageUrl: product.imageUrl,
                       fit: BoxFit.cover,
+                      memCacheWidth: 500,
                       placeholder: (_, _) => const Center(
                         child: SizedBox(
                           width: 20,

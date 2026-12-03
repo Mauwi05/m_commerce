@@ -110,6 +110,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     child: CachedNetworkImage(
                       imageUrl: product.imageUrl,
                       fit: BoxFit.cover,
+                      memCacheWidth: 1000,
                       placeholder: (_, _) => const Center(
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),

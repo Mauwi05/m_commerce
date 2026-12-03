@@ -70,7 +70,25 @@ class _DropsScreenState extends State<DropsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(loc.t('nav_drops').toUpperCase()),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/icon/app_logo_transparent.png',
+              width: 28,
+              height: 28,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                loc.t('nav_drops').toUpperCase(),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: loc.t('cart_title'),
@@ -168,6 +186,7 @@ class _DropsScreenState extends State<DropsScreen> {
                               child: CachedNetworkImage(
                                 imageUrl: product.imageUrl,
                                 fit: BoxFit.cover,
+                                memCacheWidth: 800,
                                 placeholder: (_, _) => const Center(
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,

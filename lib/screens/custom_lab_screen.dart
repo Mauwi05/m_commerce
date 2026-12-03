@@ -354,7 +354,25 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(loc.t('lab_title')),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/icon/app_logo_transparent.png',
+              width: 28,
+              height: 28,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                loc.t('lab_title'),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: loc.t('cart_title'),
