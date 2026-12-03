@@ -9,8 +9,10 @@ import '../providers/locale_provider.dart';
 import '../services/order_service.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_formatter.dart';
 import '../widgets/brand_app_bar_title.dart';
 import '../widgets/logout_button.dart';
+import '../widgets/messages_action_icon.dart';
 import '../widgets/payment_status_badge.dart';
 import 'add_product_screen.dart';
 import 'edit_profile_screen.dart';
@@ -22,14 +24,16 @@ class ProfileScreen extends StatelessWidget {
 
   /// Abre un diálogo para pedir el nombre de la tienda y activar el Modo Vendedor.
   void _showActivateSellerDialog(BuildContext context, LocaleProvider loc) {
-    final storeController = TextEditingController();
+    // Variable local sin TextEditingController para evitar fugas de memoria al cerrar el modal.
+    String typedStoreName = '';
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(loc.t('activate_seller')),
         content: TextField(
-          controller: storeController,
+          autofocus: true,
+          onChanged: (value) => typedStoreName = value.trim(),
           decoration: InputDecoration(
             hintText: loc.t('seller_dialog_hint'),
           ),
@@ -41,11 +45,11 @@ class ProfileScreen extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () async {
-              if (storeController.text.trim().isEmpty) return;
+              if (typedStoreName.isEmpty) return;
               Navigator.pop(ctx);
               await context
                   .read<AuthProvider>()
-                  .activateSellerMode(storeController.text.trim());
+                  .activateSellerMode(typedStoreName);
             },
             child: Text(loc.t('activate_btn')),
           ),
@@ -61,11 +65,6 @@ class ProfileScreen extends StatelessWidget {
     final user = authProvider.user;
     final productService = ProductService();
     final orderService = OrderService();
-    final currencyFormat = NumberFormat.currency(
-      locale: 'es_MX',
-      symbol: '\$',
-      decimalDigits: 0,
-    );
 
     if (user == null) return const SizedBox.shrink();
 
@@ -75,6 +74,7 @@ class ProfileScreen extends StatelessWidget {
           title: loc.t('profile_title'),
         ),
         actions: const [
+          MessagesActionIcon(),
           LogoutButton(),
           SizedBox(width: 8),
         ],
@@ -311,7 +311,7 @@ class ProfileScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '\$${product.price.toStringAsFixed(0)} MXN · Stock: ${product.stock}',
+                                  '${CurrencyFormatter.formatMxn(product.price)} · Stock: ${product.stock}',
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -376,7 +376,6 @@ class ProfileScreen extends StatelessWidget {
                           context: context,
                           order: order,
                           loc: loc,
-                          currencyFormat: currencyFormat,
                           showBuyerName: true,
                         ),
                       )
@@ -420,7 +419,6 @@ class ProfileScreen extends StatelessWidget {
                         context: context,
                         order: order,
                         loc: loc,
-                        currencyFormat: currencyFormat,
                       ),
                     )
                     .toList(),
@@ -437,7 +435,6 @@ class ProfileScreen extends StatelessWidget {
     required BuildContext context,
     required OrderModel order,
     required LocaleProvider loc,
-    required NumberFormat currencyFormat,
     bool showBuyerName = false,
   }) {
     final shortId = order.shortFolio;
@@ -528,7 +525,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  '${currencyFormat.format(order.total)} MXN',
+                  CurrencyFormatter.formatMxn(order.total),
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 14,

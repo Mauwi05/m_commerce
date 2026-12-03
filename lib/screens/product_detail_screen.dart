@@ -1,15 +1,20 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/product_model.dart';
 import '../providers/cart_provider.dart';
 import '../providers/locale_provider.dart';
+import '../services/product_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_formatter.dart';
+import '../utils/product_search_helper.dart';
 import '../widgets/cart_action_icon.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/messages_action_icon.dart';
+import '../widgets/product_card.dart';
 
-/// Pantalla de detalle del artículo con selección de talla, indicador de stock y compra rápida.
+/// Pantalla de detalle del artículo con selección de talla, indicador de stock,
+/// compra rápida y carrusel de artículos relacionados de la misma categoría o tienda.
 class ProductDetailScreen extends StatefulWidget {
   // Producto seleccionado desde el catálogo, Drops o el carrito para inspeccionar a detalle.
   final ProductModel product;
@@ -21,6 +26,8 @@ class ProductDetailScreen extends StatefulWidget {
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
+  // Servicio de productos para cargar sugerencias relacionadas en tiempo real.
+  final _productService = ProductService();
   // Talla marcada actualmente por el usuario (`null` cuando el producto no maneja tallas).
   String? _selectedSize;
 
@@ -62,16 +69,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final product = widget.product;
     final isOutOfStock = product.stock <= 0;
 
-    final currencyFormat = NumberFormat.currency(
-      locale: 'es_MX',
-      symbol: '\$',
-      decimalDigits: 0,
-    );
-
     return Scaffold(
       appBar: AppBar(
         title: Text(loc.t('product_detail')),
         actions: const [
+          MessagesActionIcon(),
           CartActionIcon(),
           SizedBox(width: 8),
         ],
@@ -139,12 +141,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '${loc.t('sold_by')} ${product.storeName}',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                Expanded(
+                  child: Text(
+                    '${loc.t('sold_by')} ${product.storeName}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -251,6 +258,62 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ],
               ),
             ),
+
+            // Carrusel horizontal de Artículos Relacionados (misma categoría o tienda)
+            if (!product.id.startsWith('custom_'))
+              StreamBuilder<List<ProductModel>>(
+                stream: _productService.getProductsStream(),
+                builder: (context, snapshot) {
+                  final allProducts = snapshot.data ?? [];
+                  final related = ProductSearchHelper.getRelatedForProduct(
+                    product,
+                    allProducts,
+                  );
+
+                  if (related.isEmpty) return const SizedBox.shrink();
+
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 28),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          loc.t('related_items_title'),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          height: 270,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: related.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 14),
+                            itemBuilder: (context, index) {
+                              final item = related[index];
+                              return SizedBox(
+                                width: 168,
+                                child: ProductCard(
+                                  product: item,
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            ProductDetailScreen(product: item),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
           ],
         ),
       ),
@@ -284,7 +347,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                   ),
                   Text(
-                    '${currencyFormat.format(product.price)} MXN',
+                    CurrencyFormatter.formatMxn(product.price),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),

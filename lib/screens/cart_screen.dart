@@ -1,10 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/locale_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_formatter.dart';
 import 'checkout_screen.dart';
 import 'product_detail_screen.dart';
 
@@ -16,12 +16,6 @@ class CartScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
     final loc = context.watch<LocaleProvider>();
-
-    final currencyFormat = NumberFormat.currency(
-      locale: 'es_MX',
-      symbol: '\$',
-      decimalDigits: 0,
-    );
 
     return Scaffold(
       appBar: AppBar(
@@ -138,7 +132,7 @@ class CartScreen extends StatelessWidget {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    '${currencyFormat.format(item.subtotal)} MXN',
+                                    CurrencyFormatter.formatMxn(item.subtotal),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 14,
@@ -234,7 +228,7 @@ class CartScreen extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text(
-                          '${currencyFormat.format(cart.totalAmount)} MXN',
+                          CurrencyFormatter.formatMxn(cart.totalAmount),
                           style: Theme.of(context)
                               .textTheme
                               .titleLarge

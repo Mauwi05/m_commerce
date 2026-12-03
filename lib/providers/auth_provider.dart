@@ -83,6 +83,27 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
+  /// Solicita a Firebase el envío de un correo de recuperación de contraseña sin requerir sesión activa.
+  Future<bool> resetPassword(String email) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      await _authService.sendPasswordResetEmail(email);
+      return true;
+    } on FirebaseAuthException catch (e) {
+      _errorMessage = _mapFirebaseError(e.code);
+      return false;
+    } catch (e) {
+      _errorMessage = 'No se pudo enviar el correo: $e';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   /// Activa el Modo Vendedor asignando el nombre de tienda y recarga `_user` para refrescar el Perfil.
   Future<bool> activateSellerMode(String storeName) async {
     if (_user == null) return false;
@@ -181,6 +202,8 @@ class AuthProvider extends ChangeNotifier {
         return 'La contraseña debe tener al menos 6 caracteres.';
       case 'invalid-email':
         return 'El formato del correo no es válido.';
+      case 'too-many-requests':
+        return 'Demasiados intentos. Intenta de nuevo en unos minutos.';
       default:
         return 'Error de autenticación ($code).';
     }

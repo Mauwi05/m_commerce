@@ -7,7 +7,7 @@ Permite al usuario consultar su información, activar su tienda para convertirse
 
 | Archivo | Propósito |
 | :--- | :--- |
-| `lib/screens/profile_screen.dart` | Vista de perfil en acabado platinado, activación de Modo Vendedor, listado/borrado de publicaciones y `LogoutButton`. |
+| `lib/screens/profile_screen.dart` | Vista de perfil platinada, activación de Modo Vendedor, Mis Publicaciones, Ventas Recibidas, Mis Compras y acceso a mensajes (`MessagesActionIcon`). |
 | `lib/screens/edit_profile_screen.dart` | Formulario para editar foto de perfil, nombre, tienda (si es vendedor), teléfono, dirección y bio. |
 | `lib/widgets/logout_button.dart` | Widget reutilizable de cierre de sesión con confirmación integrado en el `AppBar`. |
 

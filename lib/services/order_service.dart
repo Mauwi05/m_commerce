@@ -15,9 +15,31 @@ class OrderService {
   }) async {
     final batch = _firestore.batch();
     final orderRef = _firestore.collection('orders').doc();
+    final orderData = order.toMap();
+    final cleanAutoMsg = initialAutoMessage?.trim() ?? '';
 
-    // 1. Registra la orden de compra.
-    batch.set(orderRef, order.toMap());
+    // Si incluye aviso automático de transferencia, prepara desde el inicio el resumen y alerta de no leído.
+    if (cleanAutoMsg.isNotEmpty) {
+      final nowTs = Timestamp.fromDate(DateTime.now());
+      orderData['lastMessage'] = cleanAutoMsg;
+      orderData['lastSenderId'] = order.buyerId;
+      orderData['lastSenderName'] = order.buyerName;
+      orderData['lastMessageAt'] = nowTs;
+      orderData['unreadBy'] = order.recipientIdsFor(order.buyerId);
+
+      final msgRef = orderRef.collection('messages').doc();
+      batch.set(msgRef, {
+        'senderId': order.buyerId,
+        'senderName': order.buyerName,
+        'text': cleanAutoMsg,
+        'isAuto': true,
+        'isRead': false,
+        'createdAt': nowTs,
+      });
+    }
+
+    // 1. Registra la orden de compra con sus metadatos iniciales de mensajería.
+    batch.set(orderRef, orderData);
 
     // 2. Descuenta la cantidad comprada del stock de cada producto del catálogo (omite diseños bajo demanda del Custom Lab).
     for (final item in cartItems) {
@@ -26,18 +48,6 @@ class OrderService {
           _firestore.collection('products').doc(item.product.id);
       batch.update(productRef, {
         'stock': FieldValue.increment(-item.quantity),
-      });
-    }
-
-    // 3. Si aplica (ej. transferencia bancaria), inserta el mensaje automático para notificar al vendedor.
-    if (initialAutoMessage != null && initialAutoMessage.trim().isNotEmpty) {
-      final msgRef = orderRef.collection('messages').doc();
-      batch.set(msgRef, {
-        'senderId': order.buyerId,
-        'senderName': order.buyerName,
-        'text': initialAutoMessage.trim(),
-        'isAuto': true,
-        'createdAt': Timestamp.fromDate(DateTime.now()),
       });
     }
 

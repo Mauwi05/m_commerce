@@ -208,6 +208,30 @@ class LocaleProvider extends ChangeNotifier {
     'photo_required_msg': 'Selecciona una foto para el producto',
     'min_one_size_msg': 'Selecciona al menos una talla',
     'product_published_msg': 'Producto publicado correctamente',
+    'forgot_password': '¿Olvidaste tu contraseña?',
+    'reset_password_title': 'Restablecer contraseña',
+    'reset_password_subtitle':
+        'Ingresa tu correo electrónico y te enviaremos un enlace seguro para crear una nueva contraseña.',
+    'send_reset_link': 'Enviar enlace',
+    'reset_email_sent':
+        'Te enviamos un enlace para restablecer tu contraseña. Revisa tu bandeja de entrada o spam.',
+    'messages_title': 'Mensajes',
+    'messages_empty_title': 'Aún no tienes conversaciones',
+    'messages_empty_subtitle':
+        'Cuando realices una compra o recibas un pedido en tu tienda, tus chats aparecerán aquí.',
+    'msg_sent': 'Enviado',
+    'msg_seen': 'Visto',
+    'new_message_from': 'Nuevo mensaje de',
+    'open_chat_btn': 'Ver',
+    'role_purchase': 'Compra',
+    'role_sale': 'Venta',
+    'no_messages_yet': 'Toca para iniciar la conversación del pedido',
+    'search_products_hint': 'Buscar productos, marcas o categorías...',
+    'search_no_exact': 'No encontramos coincidencias exactas',
+    'search_no_results_sub':
+        'Prueba con otra palabra clave o explora otra categoría.',
+    'related_items_title': 'Artículos relacionados',
+    'related_to_search': 'Artículos relacionados con tu búsqueda',
   };
 
   /// Diccionario en Inglés.
@@ -395,5 +419,29 @@ class LocaleProvider extends ChangeNotifier {
     'photo_required_msg': 'Please select a photo for the product',
     'min_one_size_msg': 'Select at least one size',
     'product_published_msg': 'Product published successfully',
+    'forgot_password': 'Forgot password?',
+    'reset_password_title': 'Reset password',
+    'reset_password_subtitle':
+        'Enter your email address and we will send you a secure link to create a new password.',
+    'send_reset_link': 'Send link',
+    'reset_email_sent':
+        'We sent you a password reset link. Check your inbox or spam folder.',
+    'messages_title': 'Messages',
+    'messages_empty_title': 'No conversations yet',
+    'messages_empty_subtitle':
+        'When you place an order or receive a store sale, your chats will appear here.',
+    'msg_sent': 'Sent',
+    'msg_seen': 'Seen',
+    'new_message_from': 'New message from',
+    'open_chat_btn': 'Open',
+    'role_purchase': 'Purchase',
+    'role_sale': 'Sale',
+    'no_messages_yet': 'Tap to start chatting about this order',
+    'search_products_hint': 'Search products, brands, or categories...',
+    'search_no_exact': 'No exact matches found',
+    'search_no_results_sub':
+        'Try a different keyword or browse another category.',
+    'related_items_title': 'Related items',
+    'related_to_search': 'Items related to your search',
   };
 }

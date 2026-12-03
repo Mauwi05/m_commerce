@@ -16,6 +16,7 @@ import '../widgets/brand_app_bar_title.dart';
 import '../widgets/cart_action_icon.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/logout_button.dart';
+import '../widgets/messages_action_icon.dart';
 
 /// Estudio de Diseño 3D: permite buscar estampados con Serper.dev o subir imágenes propias,
 /// quitarles el fondo automáticamente, aplicar acabado tipo vector/serigrafía y probarlos
@@ -382,6 +383,7 @@ class _CustomLabScreenState extends State<CustomLabScreen> {
           title: loc.t('lab_title'),
         ),
         actions: const [
+          MessagesActionIcon(),
           CartActionIcon(),
           LogoutButton(),
           SizedBox(width: 8),

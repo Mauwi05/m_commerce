@@ -7,7 +7,7 @@ Permite a los vendedores publicar productos con fotografías almacenadas en Clou
 
 | Archivo | Propósito |
 | :--- | :--- |
-| `lib/models/product_model.dart` | Modelo de producto con serialización `toMap()` / `fromMap()` y soporte para `Timestamp`. |
+| `lib/models/product_model.dart` | Modelo de producto con serialización `toMap()` / `fromMap()`, `Timestamp` y ordenamiento canónico `ProductModel.sortSizes` (`XS` → `Oversize`). |
 | `lib/services/cloudinary_service.dart` | Sube imágenes por bytes (`Uint8List`) a Cloudinary (`wi5mei7f` / `m_commerce_uploads`) organizadas en `m_commerce/<categoria>`. |
 | `lib/services/product_service.dart` | CRUD y streams en tiempo real sobre la colección `products` en Firestore. |
 | `lib/screens/add_product_screen.dart` | Formulario para publicar productos con selector de imagen, tallas y switches de Drop / Custom Lab. |

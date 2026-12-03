@@ -8,6 +8,7 @@ import '../services/chat_service.dart';
 import '../theme/app_theme.dart';
 
 /// Chat en tiempo real entre Comprador y Vendedor vinculado a un pedido específico (`orders/{id}/messages`).
+/// Incluye confirmación de envío (✓) y confirmación de lectura en vivo (✓✓).
 class OrderChatScreen extends StatefulWidget {
   // Pedido sobre el cual conversan el comprador y el vendedor.
   final OrderModel order;
@@ -25,8 +26,26 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   final _msgController = TextEditingController();
   // Controlador del scroll para desplazarse suavemente hacia el último mensaje enviado.
   final _scrollController = ScrollController();
+  // Conjunto de IDs ya procesados como leídos en esta sesión para evitar escrituras repetidas.
+  final Set<String> _markedReadIds = {};
   // Evita envíos duplicados si el usuario presiona varias veces seguidas el botón enviar.
   bool _isSending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Al abrir la pantalla, limpia la alerta de no leído del pedido para el usuario actual.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final uid = context.read<AuthProvider>().user?.uid;
+      if (uid != null) {
+        _chatService.markMessagesAsRead(
+          orderId: widget.order.id,
+          currentUserId: uid,
+        );
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -35,6 +54,31 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
     super.dispose();
   }
 
+  /// Detecta mensajes entrantes aún no marcados como `isRead` y actualiza su visto (`✓✓`) en Firestore.
+  void _syncReadReceipts(String? currentUid, List<OrderMessageModel> messages) {
+    if (currentUid == null || currentUid.isEmpty) return;
+
+    final pendingIds = messages
+        .where((m) =>
+            m.senderId != currentUid &&
+            !m.isRead &&
+            !_markedReadIds.contains(m.id))
+        .map((m) => m.id)
+        .toList();
+
+    if (pendingIds.isEmpty) return;
+    _markedReadIds.addAll(pendingIds);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _chatService.markMessagesAsRead(
+        orderId: widget.order.id,
+        currentUserId: currentUid,
+      );
+    });
+  }
+
+  /// Envía el mensaje escrito y notifica a la contraparte del pedido.
   Future<void> _handleSend() async {
     final text = _msgController.text.trim();
     if (text.isEmpty || _isSending) return;
@@ -57,6 +101,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
         senderId: user.uid,
         senderName: senderLabel,
         text: text,
+        recipientIds: widget.order.recipientIdsFor(user.uid),
       );
 
       if (_scrollController.hasClients) {
@@ -76,10 +121,33 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
     final loc = context.watch<LocaleProvider>();
     final currentUser = context.watch<AuthProvider>().user;
     final shortId = widget.order.shortFolio;
+    final counterparty = currentUser != null
+        ? widget.order.counterpartyName(
+            currentUser.uid,
+            fallbackStore: loc.t('store_prefix'),
+          )
+        : '';
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('${loc.t('chat_title')} · #$shortId'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${loc.t('chat_title')} · #$shortId',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            if (counterparty.isNotEmpty)
+              Text(
+                counterparty,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+          ],
+        ),
       ),
       body: Column(
         children: [
@@ -92,6 +160,9 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                 }
 
                 final messages = snapshot.data ?? [];
+                // Marca automáticamente como vistos los mensajes recibidos mientras el chat está abierto.
+                _syncReadReceipts(currentUser?.uid, messages);
+
                 if (messages.isEmpty) {
                   return Center(
                     child: Padding(
@@ -202,17 +273,48 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                                 height: 1.35,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 5),
+                            // Pie de burbuja con hora y confirmación de Envío (✓) o Visto (✓✓)
                             Align(
                               alignment: Alignment.bottomRight,
-                              child: Text(
-                                timeStr,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: isMe
-                                      ? Colors.white70
-                                      : AppColors.textSecondary,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    timeStr,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: isMe
+                                          ? Colors.white70
+                                          : AppColors.textSecondary,
+                                    ),
+                                  ),
+                                  if (isMe) ...[
+                                    const SizedBox(width: 5),
+                                    Icon(
+                                      msg.isRead
+                                          ? Icons.done_all_rounded
+                                          : Icons.done_rounded,
+                                      size: 15,
+                                      color: msg.isRead
+                                          ? const Color(0xFF38BDF8)
+                                          : Colors.white70,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      msg.isRead
+                                          ? loc.t('msg_seen')
+                                          : loc.t('msg_sent'),
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: msg.isRead
+                                            ? const Color(0xFF38BDF8)
+                                            : Colors.white70,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
                           ],

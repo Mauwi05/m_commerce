@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/order_model.dart';
 
 /// Modelo ligero para cada mensaje dentro del chat de un pedido (`orders/{orderId}/messages`).
 class OrderMessageModel {
@@ -12,6 +13,8 @@ class OrderMessageModel {
   final String text;
   // `true` cuando fue generado automáticamente por el sistema al confirmar una transferencia.
   final bool isAuto;
+  // Estado de lectura: `false` = Enviado (✓), `true` = Visto por la contraparte (✓✓).
+  final bool isRead;
   // Fecha y hora de envío para ordenar la conversación y mostrar la hora (`HH:mm`).
   final DateTime createdAt;
 
@@ -21,6 +24,7 @@ class OrderMessageModel {
     required this.senderName,
     required this.text,
     this.isAuto = false,
+    this.isRead = false,
     required this.createdAt,
   });
 
@@ -31,13 +35,16 @@ class OrderMessageModel {
       senderName: map['senderName'] ?? 'Usuario',
       text: map['text'] ?? '',
       isAuto: map['isAuto'] ?? false,
+      isRead: map['isRead'] ?? false,
       createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
 }
 
-/// Servicio en tiempo real para mensajería directa entre Comprador y Vendedor sobre un pedido.
+/// Servicio en tiempo real para mensajería directa, confirmaciones de lectura (✓ / ✓✓)
+/// y bandeja unificada de conversaciones entre Comprador y Vendedor.
 class ChatService {
+  // Instancia de Cloud Firestore para operar sobre `orders` y su subcolección `messages`.
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   /// Devuelve el stream cronológico de mensajes de un pedido específico.
@@ -55,27 +62,112 @@ class ChatService {
     });
   }
 
-  /// Envía un nuevo mensaje al chat del pedido en Firestore.
+  /// Envía un mensaje nuevo en lote atómico: guarda la burbuja con `isRead: false`
+  /// y actualiza el resumen de la orden (`lastMessage` y `unreadBy`) para disparar notificaciones.
   Future<void> sendMessage({
     required String orderId,
     required String senderId,
     required String senderName,
     required String text,
+    List<String> recipientIds = const [],
     bool isAuto = false,
   }) async {
     final clean = text.trim();
     if (clean.isEmpty) return;
 
-    await _firestore
-        .collection('orders')
-        .doc(orderId)
-        .collection('messages')
-        .add({
+    final orderRef = _firestore.collection('orders').doc(orderId);
+    final msgRef = orderRef.collection('messages').doc();
+    final nowTs = Timestamp.fromDate(DateTime.now());
+    final batch = _firestore.batch();
+
+    batch.set(msgRef, {
       'senderId': senderId,
       'senderName': senderName,
       'text': clean,
       'isAuto': isAuto,
-      'createdAt': Timestamp.fromDate(DateTime.now()),
+      'isRead': false,
+      'createdAt': nowTs,
     });
+
+    final Map<String, dynamic> orderUpdates = {
+      'lastMessage': clean,
+      'lastSenderId': senderId,
+      'lastSenderName': senderName,
+      'lastMessageAt': nowTs,
+    };
+
+    if (recipientIds.isNotEmpty) {
+      orderUpdates['unreadBy'] = FieldValue.arrayUnion(recipientIds);
+    }
+
+    batch.update(orderRef, orderUpdates);
+    await batch.commit();
+  }
+
+  /// Marca como vistos (`isRead: true`) los mensajes recibidos de la contraparte
+  /// y retira al usuario actual del arreglo `unreadBy` del pedido.
+  Future<void> markMessagesAsRead({
+    required String orderId,
+    required String currentUserId,
+  }) async {
+    if (currentUserId.isEmpty) return;
+
+    final orderRef = _firestore.collection('orders').doc(orderId);
+
+    // Consulta de un solo campo (`isRead == false`) para no requerir índices compuestos en Firestore.
+    final unreadSnap = await orderRef
+        .collection('messages')
+        .where('isRead', isEqualTo: false)
+        .get();
+
+    final incomingUnreadDocs = unreadSnap.docs
+        .where((doc) => (doc.data()['senderId'] ?? '') != currentUserId)
+        .toList();
+
+    final batch = _firestore.batch();
+    batch.update(orderRef, {
+      'unreadBy': FieldValue.arrayRemove([currentUserId]),
+    });
+
+    for (final doc in incomingUnreadDocs) {
+      batch.update(doc.reference, {'isRead': true});
+    }
+
+    await batch.commit();
+  }
+
+  /// Escucha todas las conversaciones donde el usuario participa como Comprador o como Vendedor,
+  /// ordenadas por actividad más reciente (`lastMessageAt` o `createdAt`).
+  Stream<List<OrderModel>> getUserConversationsStream(String uid) {
+    if (uid.isEmpty) return Stream.value(const []);
+
+    return _firestore.collection('orders').snapshots().map((snapshot) {
+      final conversations = snapshot.docs
+          .map((doc) => OrderModel.fromMap(doc.id, doc.data()))
+          .where(
+            (order) =>
+                order.buyerId == uid || order.sellerIds.contains(uid),
+          )
+          .toList();
+
+      conversations.sort((a, b) {
+        final dateA = a.lastMessageAt ?? a.createdAt;
+        final dateB = b.lastMessageAt ?? b.createdAt;
+        return dateB.compareTo(dateA);
+      });
+
+      return conversations;
+    });
+  }
+
+  /// Devuelve en tiempo real el número de conversaciones con mensajes sin leer para el badge del Header.
+  Stream<int> getUnreadConversationsCountStream(String uid) {
+    if (uid.isEmpty) return Stream.value(0);
+
+    return _firestore
+        .collection('orders')
+        .where('unreadBy', arrayContains: uid)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.length);
   }
 }

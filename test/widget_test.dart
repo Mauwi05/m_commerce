@@ -5,8 +5,11 @@ import 'package:m_commers/models/product_model.dart';
 import 'package:m_commers/providers/cart_provider.dart';
 import 'package:m_commers/providers/locale_provider.dart';
 import 'package:m_commers/services/chat_service.dart';
+import 'package:m_commers/utils/currency_formatter.dart';
+import 'package:m_commers/utils/product_search_helper.dart';
 import 'package:m_commers/widgets/brand_app_bar_title.dart';
 import 'package:m_commers/widgets/cart_action_icon.dart';
+import 'package:m_commers/widgets/language_toggle_button.dart';
 import 'package:m_commers/widgets/payment_status_badge.dart';
 import 'package:provider/provider.dart';
 
@@ -48,7 +51,7 @@ void main() {
       expect(cart.totalAmount, 1050);
     });
 
-    test('OrderModel infers sellerIds, computes shortFolio, and checks isPaid', () {
+    test('OrderModel infers sellerIds, tracks unreadBy, and resolves recipients', () {
       final order = OrderModel.fromMap('abcdef123456', {
         'buyerId': 'buyer_1',
         'buyerName': 'Ana',
@@ -57,9 +60,21 @@ void main() {
         'phone': '5512345678',
         'paymentMethod': 'transfer',
         'paymentStatus': 'pending',
+        'unreadBy': ['seller_a'],
+        'lastMessage': 'Hola',
         'items': [
-          {'productId': 'p1', 'sellerId': 'seller_a', 'subtotal': 350},
-          {'productId': 'p2', 'sellerId': 'seller_b', 'subtotal': 500},
+          {
+            'productId': 'p1',
+            'sellerId': 'seller_a',
+            'storeName': 'Urban Shop',
+            'subtotal': 350,
+          },
+          {
+            'productId': 'p2',
+            'sellerId': 'seller_b',
+            'storeName': 'Tech MX',
+            'subtotal': 500,
+          },
         ],
         'total': 850,
       });
@@ -67,33 +82,112 @@ void main() {
       expect(order.shortFolio, 'ABCDEF12');
       expect(order.isPaid, isFalse);
       expect(order.sellerIds, containsAll(['seller_a', 'seller_b']));
+      expect(order.hasUnreadFor('seller_a'), isTrue);
+      expect(order.hasUnreadFor('buyer_1'), isFalse);
+      expect(
+        order.recipientIdsFor('buyer_1'),
+        containsAll(['seller_a', 'seller_b']),
+      );
+      expect(order.recipientIdsFor('seller_a'), contains('buyer_1'));
+      expect(order.counterpartyName('buyer_1'), 'Urban Shop, Tech MX');
+      expect(order.counterpartyName('seller_a'), 'Ana');
     });
 
-    test('OrderMessageModel parses automated transfer notification', () {
-      final msg = OrderMessageModel.fromMap('msg_1', {
+    test('OrderMessageModel parses automated notice and read receipt state', () {
+      final sentMsg = OrderMessageModel.fromMap('msg_1', {
         'senderId': 'buyer_1',
         'senderName': 'Ana',
         'text': '¿Me compartes tu CLABE?',
         'isAuto': true,
       });
+      final seenMsg = OrderMessageModel.fromMap('msg_2', {
+        'senderId': 'seller_1',
+        'senderName': 'Urban Shop',
+        'text': 'Claro, es 012180...',
+        'isRead': true,
+      });
 
-      expect(msg.isAuto, isTrue);
-      expect(msg.senderName, 'Ana');
+      expect(sentMsg.isAuto, isTrue);
+      expect(sentMsg.isRead, isFalse);
+      expect(seenMsg.isRead, isTrue);
     });
 
-    test('LocaleProvider uses "Bienvenido" / "Welcome" and toggles ES/EN', () {
+    test('ProductSearchHelper finds accent-normalized direct and related items', () {
+      final catalog = [
+        ProductModel(
+          id: 'p_1',
+          sellerId: 's_1',
+          storeName: 'Urban MX',
+          title: 'Playera Gráfica Negra',
+          description: 'Algodón peinado',
+          price: 399,
+          category: 'ropa',
+          imageUrl: 'https://example.com/1.png',
+          stock: 5,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+        ProductModel(
+          id: 'p_2',
+          sellerId: 's_2',
+          storeName: 'Street Lab',
+          title: 'Hoodie Gris Platinado',
+          description: 'Corte amplio',
+          price: 699,
+          category: 'ropa',
+          imageUrl: 'https://example.com/2.png',
+          stock: 3,
+          createdAt: DateTime(2026, 1, 2),
+        ),
+        ProductModel(
+          id: 'p_3',
+          sellerId: 's_3',
+          storeName: 'Tech Zone',
+          title: 'Audífonos Inalámbricos',
+          description: 'Cancelación de ruido',
+          price: 1200,
+          category: 'tecnologia',
+          imageUrl: 'https://example.com/3.png',
+          stock: 4,
+          createdAt: DateTime(2026, 1, 3),
+        ),
+      ];
+
+      // Búsqueda sin acento debe encontrar coincidencia directa y sugerir otro artículo de ropa como relacionado
+      final res = ProductSearchHelper.searchWithRelated(
+        allProducts: catalog,
+        query: 'playera grafica',
+      );
+      expect(res.directMatches.map((e) => e.id), equals(['p_1']));
+      expect(res.relatedMatches.map((e) => e.id), equals(['p_2']));
+
+      // Artículos relacionados en detalle excluyen al producto actual
+      final detailRelated =
+          ProductSearchHelper.getRelatedForProduct(catalog[0], catalog);
+      expect(detailRelated.map((e) => e.id), equals(['p_2']));
+    });
+
+    test('LocaleProvider translates password reset, chat receipts, and search in ES/EN', () {
       final locale = LocaleProvider();
       expect(locale.languageCode, 'ES');
       expect(locale.t('login_welcome'), 'Bienvenido');
-      expect(locale.t('my_sales'), 'Ventas Recibidas');
+      expect(locale.t('forgot_password'), '¿Olvidaste tu contraseña?');
+      expect(locale.t('msg_seen'), 'Visto');
+      expect(locale.t('related_items_title'), 'Artículos relacionados');
 
       locale.toggleLanguage();
       expect(locale.languageCode, 'EN');
       expect(locale.t('login_welcome'), 'Welcome');
-      expect(locale.t('my_sales'), 'Received Sales');
+      expect(locale.t('forgot_password'), 'Forgot password?');
+      expect(locale.t('msg_seen'), 'Seen');
+      expect(locale.t('related_items_title'), 'Related items');
     });
 
-    testWidgets('BrandAppBarTitle and PaymentStatusBadge render localized text', (
+    test('CurrencyFormatter formats Mexican Peso amounts consistently', () {
+      expect(CurrencyFormatter.formatMxn(350), equals('\$350 MXN'));
+      expect(CurrencyFormatter.formatMxn(1250), equals('\$1,250 MXN'));
+    });
+
+    testWidgets('BrandAppBarTitle, LanguageToggleButton and PaymentStatusBadge render localized text', (
       WidgetTester tester,
     ) async {
       final localeProvider = LocaleProvider();
@@ -105,6 +199,7 @@ void main() {
             home: Scaffold(
               appBar: AppBar(
                 title: const BrandAppBarTitle(title: 'M-COMMERCE'),
+                actions: const [LanguageToggleButton()],
               ),
               body: const Column(
                 children: [
@@ -118,12 +213,14 @@ void main() {
       );
 
       expect(find.text('M-COMMERCE'), findsOneWidget);
+      expect(find.text('ES'), findsOneWidget);
       expect(find.text('Pagado'), findsOneWidget);
       expect(find.text('Pago pendiente'), findsOneWidget);
 
-      localeProvider.toggleLanguage();
+      await tester.tap(find.byType(LanguageToggleButton));
       await tester.pump();
 
+      expect(find.text('EN'), findsOneWidget);
       expect(find.text('Paid'), findsOneWidget);
       expect(find.text('Pending payment'), findsOneWidget);
     });

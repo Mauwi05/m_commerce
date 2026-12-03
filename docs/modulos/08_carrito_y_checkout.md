@@ -13,11 +13,12 @@ Implementa el flujo completo de compra del Marketplace: consulta detallada con t
 | `lib/services/order_service.dart` | Crea órdenes y descuenta inventario en una sola transacción por lotes (`WriteBatch`), omitiendo prendas bajo demanda (`custom_`). |
 | `lib/services/paypal_service.dart` | Autenticación OAuth2, creación de orden en MXN (`createOrder`) y captura de cobro (`captureOrder`) contra `api-m.sandbox.paypal.com`. |
 | `web/paypal-success.html` y `web/paypal-cancel.html` | Páginas estáticas de retorno para cerrar limpiamente la pestaña de PayPal en Flutter Web. |
-| `lib/screens/product_detail_screen.dart` | Vista de detalle en acabado platinado con selector de talla, indicador de stock y compra rápida. |
+| `lib/screens/product_detail_screen.dart` | Vista de detalle platinada con selector de talla, stock, acceso a mensajes y carrusel horizontal de **Artículos relacionados**. |
 | `lib/screens/cart_screen.dart` | Carrito con clic hacia detalle de producto, ajuste de cantidades (`-` / `+`) y acceso al checkout. |
 | `lib/screens/checkout_screen.dart` | Envío autocompletado, PayPal Sandbox, tarjetas en `users/{uid}/cards` y transferencia con mensaje automático al vendedor. |
 | `lib/screens/order_detail_screen.dart` | Detalle completo de compra/venta con lista de artículos, dirección, botón al chat y confirmación de pago para el vendedor. |
-| `lib/screens/order_chat_screen.dart` y `lib/services/chat_service.dart` | Chat bidireccional en tiempo real (`orders/{id}/messages`) entre Comprador y Vendedor. |
+| `lib/screens/messages_inbox_screen.dart` y `lib/widgets/messages_action_icon.dart` | Bandeja unificada de chats (Compras y Ventas) e ícono en el Header con contador de conversaciones no leídas. |
+| `lib/screens/order_chat_screen.dart` y `lib/services/chat_service.dart` | Chat bidireccional en tiempo real (`orders/{id}/messages`) con confirmación de **Enviado (`✓`)** y **Visto (`✓✓`)**. |
 
 ## Funcionamiento interno
 1. **PayPal Sandbox (`PayPalService` + `CheckoutScreen`)**:

@@ -187,7 +187,12 @@ class AuthService {
     }
   }
 
-  /// 7. Cierra la sesión actual en Firebase y revoca la caché de Google en dispositivos móviles.
+  /// 7. Envía un correo oficial de Firebase con enlace seguro para restablecer la contraseña.
+  Future<void> sendPasswordResetEmail(String email) async {
+    await _auth.sendPasswordResetEmail(email: email.trim());
+  }
+
+  /// 8. Cierra la sesión actual en Firebase y revoca la caché de Google en dispositivos móviles.
   Future<void> signOut() async {
     if (!kIsWeb) {
       try {

@@ -1,16 +1,17 @@
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/product_model.dart';
 import '../providers/locale_provider.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_formatter.dart';
 import '../widgets/brand_app_bar_title.dart';
 import '../widgets/cart_action_icon.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/logout_button.dart';
+import '../widgets/messages_action_icon.dart';
 import 'product_detail_screen.dart';
 
 /// Pantalla de lanzamientos exclusivos (Drops) con cuenta regresiva en vivo cada segundo.
@@ -64,11 +65,6 @@ class _DropsScreenState extends State<DropsScreen> {
   @override
   Widget build(BuildContext context) {
     final loc = context.watch<LocaleProvider>();
-    final currencyFormat = NumberFormat.currency(
-      locale: 'es_MX',
-      symbol: '\$',
-      decimalDigits: 0,
-    );
 
     return Scaffold(
       appBar: AppBar(
@@ -76,6 +72,7 @@ class _DropsScreenState extends State<DropsScreen> {
           title: loc.t('nav_drops').toUpperCase(),
         ),
         actions: const [
+          MessagesActionIcon(),
           CartActionIcon(),
           LogoutButton(),
           SizedBox(width: 8),
@@ -268,7 +265,7 @@ class _DropsScreenState extends State<DropsScreen> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Text(
-                              '${currencyFormat.format(product.price)} MXN',
+                              CurrencyFormatter.formatMxn(product.price),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w800,

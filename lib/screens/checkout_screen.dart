@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/order_model.dart';
@@ -12,11 +11,12 @@ import '../providers/locale_provider.dart';
 import '../services/order_service.dart';
 import '../services/paypal_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_formatter.dart';
 import '../widgets/payment_status_badge.dart';
 import 'order_chat_screen.dart';
 
 /// Pantalla de cierre de compra con soporte para PayPal Sandbox, tarjetas guardadas
-/// de forma segura en Firestore, transferencia y pago contra entrega.
+/// de forma segura en Firestore y transferencia bancaria con aviso automático por chat.
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
 
@@ -566,12 +566,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final cart = context.watch<CartProvider>();
     final loc = context.watch<LocaleProvider>();
 
-    final currencyFormat = NumberFormat.currency(
-      locale: 'es_MX',
-      symbol: '\$',
-      decimalDigits: 0,
-    );
-
     final paymentOptions = [
       {
         'id': 'paypal',
@@ -843,7 +837,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             ),
                             const SizedBox(width: 12),
                             Text(
-                              '${currencyFormat.format(item.subtotal)} MXN',
+                              CurrencyFormatter.formatMxn(item.subtotal),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
@@ -863,7 +857,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text(
-                          '${currencyFormat.format(cart.totalAmount)} MXN',
+                          CurrencyFormatter.formatMxn(cart.totalAmount),
                           style: Theme.of(context)
                               .textTheme
                               .titleLarge

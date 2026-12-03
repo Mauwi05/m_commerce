@@ -7,10 +7,11 @@ Permite alternar toda la interfaz entre español (**ES**) e inglés (**EN**) en 
 
 | Archivo | Propósito |
 | :--- | :--- |
-| `lib/providers/locale_provider.dart` | `ChangeNotifier` con diccionarios `_es` y `_en` (enfoque multi-categoría), propiedad `languageCode`, `toggleLanguage()` y método `t(key)`. |
+| `lib/providers/locale_provider.dart` | `ChangeNotifier` con diccionarios `_es` y `_en` (194 llaves con paridad 100%), propiedad `languageCode`, `toggleLanguage()` y método `t(key)`. |
+| `lib/widgets/language_toggle_button.dart` | Botón reutilizable que muestra el código activo (`ES`/`EN`) y dispara `toggleLanguage()`. |
 | `lib/main.dart` | Registra `LocaleProvider` dentro de `MultiProvider`. |
-| `lib/screens/login_screen.dart` | Traduce el subtítulo general del Marketplace (`login_subtitle`). |
-| `lib/screens/explore_screen.dart` | Incluye el botón `ES`/`EN` en el `AppBar` y traduce categorías, Hero Banner y estado vacío. |
+| `lib/screens/login_screen.dart` | Traduce inicio de sesión, registro y el diálogo completo de recuperación de contraseña. |
+| `lib/screens/explore_screen.dart` | Traduce buscador, artículos relacionados, 7 categorías, Hero Banner y estados vacíos. |
 | `lib/screens/home_screen.dart` | Traduce pestañas y etiquetas de la barra flotante. |
 | `lib/screens/profile_screen.dart` | Traduce perfil, panel de vendedor y textos de publicaciones. |
 | `lib/screens/edit_profile_screen.dart` | Traduce campos y mensajes del formulario de edición de perfil. |
@@ -18,7 +19,7 @@ Permite alternar toda la interfaz entre español (**ES**) e inglés (**EN**) en 
 | `lib/screens/product_detail_screen.dart` | Traduce stock, selección de talla, descripción y botón de agregar al carrito. |
 | `lib/screens/cart_screen.dart` | Traduce estados vacíos, etiquetas de talla, subtotales y botón de ir al pago. |
 | `lib/screens/checkout_screen.dart` | Traduce datos de envío, PayPal, tarjetas, transferencia con aviso automático y confirmación. |
-| `lib/screens/order_detail_screen.dart` y `order_chat_screen.dart` | Traducen detalle de compra/venta, confirmación de pago recibido y chat en vivo. |
+| `lib/screens/order_detail_screen.dart`, `order_chat_screen.dart` y `messages_inbox_screen.dart` | Traducen detalle de compra/venta, bandeja de mensajes, confirmaciones (`Enviado` / `Visto`) y notificaciones. |
 | `lib/widgets/product_card.dart` y `payment_status_badge.dart` | Traducen la insignia `EXCLUSIVO` / `LIMITED` y el estado `Pagado` / `Paid`. |
 | `lib/widgets/logout_button.dart` | Traduce tooltip, título, mensaje y acciones del modal de cierre de sesión. |
 

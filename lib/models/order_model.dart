@@ -33,6 +33,16 @@ class OrderModel {
   final String status;
   // Fecha y hora exacta en que se confirmó el pedido.
   final DateTime createdAt;
+  // Vista previa del último mensaje enviado en el chat del pedido (para la bandeja de entrada).
+  final String? lastMessage;
+  // UID del usuario que envió el último mensaje registrado en el chat.
+  final String? lastSenderId;
+  // Nombre visible de quien envió el último mensaje (comprador o tienda).
+  final String? lastSenderName;
+  // Fecha y hora del último mensaje para ordenar conversaciones recientes.
+  final DateTime? lastMessageAt;
+  // Lista de UIDs que tienen mensajes pendientes por leer en este pedido.
+  final List<String> unreadBy;
 
   OrderModel({
     required this.id,
@@ -50,6 +60,11 @@ class OrderModel {
     required this.total,
     this.status = 'confirmed',
     required this.createdAt,
+    this.lastMessage,
+    this.lastSenderId,
+    this.lastSenderName,
+    this.lastMessageAt,
+    this.unreadBy = const [],
   });
 
   /// Propiedad calculada: devuelve `true` si el pago ya está acreditado.
@@ -58,6 +73,29 @@ class OrderModel {
   /// Propiedad calculada: recorta el ID de Firestore a 8 caracteres en mayúsculas como folio visual.
   String get shortFolio =>
       id.length >= 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase();
+
+  /// Indica si el usuario `uid` tiene mensajes sin leer en esta conversación.
+  bool hasUnreadFor(String uid) => unreadBy.contains(uid);
+
+  /// Devuelve los UIDs de los destinatarios que deben recibir notificación cuando `senderUid` envía un mensaje.
+  List<String> recipientIdsFor(String senderUid) {
+    final participants = <String>{buyerId, ...sellerIds}
+      ..removeWhere((uid) => uid.isEmpty || uid == senderUid);
+    return participants.toList();
+  }
+
+  /// Obtiene el nombre de la contraparte en el chat según quién esté viendo la conversación.
+  String counterpartyName(String currentUid, {String fallbackStore = 'Tienda'}) {
+    if (currentUid == buyerId) {
+      final stores = items
+          .map((e) => (e['storeName'] ?? '').toString().trim())
+          .where((s) => s.isNotEmpty)
+          .toSet()
+          .toList();
+      return stores.isNotEmpty ? stores.join(', ') : fallbackStore;
+    }
+    return buyerName.isNotEmpty ? buyerName : fallbackStore;
+  }
 
   /// Serializa el pedido a un mapa listo para guardarse en Firestore.
   Map<String, dynamic> toMap() {
@@ -76,6 +114,12 @@ class OrderModel {
       'total': total,
       'status': status,
       'createdAt': Timestamp.fromDate(createdAt),
+      if (lastMessage != null) 'lastMessage': lastMessage,
+      if (lastSenderId != null) 'lastSenderId': lastSenderId,
+      if (lastSenderName != null) 'lastSenderName': lastSenderName,
+      if (lastMessageAt != null)
+        'lastMessageAt': Timestamp.fromDate(lastMessageAt!),
+      'unreadBy': unreadBy,
     };
   }
 
@@ -108,6 +152,11 @@ class OrderModel {
       total: (map['total'] ?? 0).toDouble(),
       status: map['status'] ?? 'confirmed',
       createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      lastMessage: map['lastMessage'] as String?,
+      lastSenderId: map['lastSenderId'] as String?,
+      lastSenderName: map['lastSenderName'] as String?,
+      lastMessageAt: (map['lastMessageAt'] as Timestamp?)?.toDate(),
+      unreadBy: List<String>.from(map['unreadBy'] ?? []),
     );
   }
 }

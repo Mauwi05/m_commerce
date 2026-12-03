@@ -1,10 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/product_model.dart';
 import '../providers/locale_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_formatter.dart';
 import 'glass_container.dart';
 
 /// Tarjeta de producto en formato vertical con acabado Gris Platinado.
@@ -24,11 +24,6 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = context.watch<LocaleProvider>();
-    final currencyFormat = NumberFormat.currency(
-      locale: 'es_MX',
-      symbol: '\$',
-      decimalDigits: 0,
-    );
 
     return GestureDetector(
       onTap: onTap,
@@ -131,7 +126,7 @@ class ProductCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      '${currencyFormat.format(product.price)} MXN',
+                      CurrencyFormatter.formatMxn(product.price),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,

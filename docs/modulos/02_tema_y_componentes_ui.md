@@ -11,9 +11,12 @@ Centraliza la identidad visual minimalista de la aplicación (colores, tipograf�
 | `lib/widgets/glass_container.dart` | Contenedor reutilizable con desenfoque (*glassmorphism*) para barras flotantes y badges. |
 | `lib/widgets/product_card.dart` | Tarjeta vertical 3:4 en acabado platinado con marco blanco, `memCacheWidth` y cápsula oscura de precio. |
 | `lib/widgets/brand_app_bar_title.dart` | Encabezado reutilizable que muestra el isotipo transparente junto al título de cada sección. |
+| `lib/widgets/language_toggle_button.dart` | Píldora reutilizable (`ES` / `EN`) para alternar el idioma desde `LoginScreen` y `ExploreScreen` sin duplicar UI. |
+| `lib/widgets/messages_action_icon.dart` | Botón de mensajes con `Badge` en tiempo real de conversaciones pendientes por leer. |
 | `lib/widgets/cart_action_icon.dart` | Botón del carrito con `Badge` reactivo aislado para evitar reconstrucciones innecesarias en pantallas completas. |
 | `lib/widgets/payment_status_badge.dart` | Insignia reutilizable que muestra `Pagado` (verde) o `Pago pendiente` (naranja) traducido dinámicamente. |
 | `lib/widgets/logout_button.dart` | Botón reutilizable de cierre de sesión con modal de confirmación traducido con `LocaleProvider`. |
+| `lib/utils/currency_formatter.dart` | Formateador único compartido para montos en pesos mexicanos (`$1,200 MXN`), evitando instanciar `NumberFormat` en cada frame. |
 
 ## Detalle técnico
 - **`AppColors`**: Paleta clara (`#FFFFFF`, `#F3F4F6`, `#111111`), acentos funcionales (`dropAccent` naranja `#FF4D1C` para Drops y `aiAccent` índigo `#6366F1` para Custom Lab IA) y tonos **Gris Platinado** (`platinumLight`, `platinum`, `platinumBorder`, `cardShadow`).

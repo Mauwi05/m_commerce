@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/language_toggle_button.dart';
 
 /// Pantalla de autenticación bilingüe que alterna dinámicamente entre Iniciar Sesión y Registro.
 class LoginScreen extends StatefulWidget {
@@ -77,6 +78,84 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Abre un cuadro de diálogo para enviar el enlace de recuperación de contraseña por correo.
+  Future<void> _showResetPasswordDialog(LocaleProvider loc) async {
+    // Prellena el correo si el usuario ya lo había escrito en el formulario principal.
+    String typedEmail = _emailController.text.trim();
+    final dialogFormKey = GlobalKey<FormState>();
+
+    final String? targetEmail = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(loc.t('reset_password_title')),
+          content: Form(
+            key: dialogFormKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  loc.t('reset_password_subtitle'),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  initialValue: typedEmail,
+                  onChanged: (value) => typedEmail = value.trim(),
+                  keyboardType: TextInputType.emailAddress,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    labelText: loc.t('login_email_label'),
+                    prefixIcon: const Icon(Icons.email_outlined),
+                  ),
+                  validator: (value) => value == null || !value.contains('@')
+                      ? loc.t('login_email_invalid')
+                      : null,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(loc.t('cancel')),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (dialogFormKey.currentState!.validate()) {
+                  Navigator.pop(dialogContext, typedEmail);
+                }
+              },
+              child: Text(loc.t('send_reset_link')),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (targetEmail == null || !mounted) return;
+
+    final authProvider = context.read<AuthProvider>();
+    final sent = await authProvider.resetPassword(targetEmail);
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          sent
+              ? loc.t('reset_email_sent')
+              : (authProvider.errorMessage ?? loc.t('login_email_invalid')),
+        ),
+        backgroundColor: sent ? AppColors.primary : Colors.redAccent,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isLoading = context.watch<AuthProvider>().isLoading;
@@ -84,31 +163,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        actions: [
-          TextButton.icon(
-            onPressed: () => context.read<LocaleProvider>().toggleLanguage(),
-            icon: const Icon(
-              Icons.language,
-              size: 18,
-              color: AppColors.textPrimary,
-            ),
-            label: Text(
-              loc.languageCode,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
-            ),
-            style: TextButton.styleFrom(
-              backgroundColor: AppColors.surface,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
+        actions: const [
+          LanguageToggleButton(),
+          SizedBox(width: 16),
         ],
       ),
       body: SafeArea(
@@ -206,7 +263,32 @@ class _LoginScreenState extends State<LoginScreen> {
                           ? loc.t('login_password_short')
                           : null,
                     ),
-                    const SizedBox(height: 24),
+                    if (_isLogin) ...[
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: isLoading
+                              ? null
+                              : () => _showResetPasswordDialog(loc),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                          ),
+                          child: Text(
+                            loc.t('forgot_password'),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ] else
+                      const SizedBox(height: 24),
                     FilledButton(
                       onPressed: isLoading ? null : _submitForm,
                       child: isLoading

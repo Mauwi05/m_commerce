@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import '../services/order_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_formatter.dart';
 import '../widgets/payment_status_badge.dart';
 import 'order_chat_screen.dart';
 
@@ -23,11 +24,6 @@ class OrderDetailScreen extends StatelessWidget {
     final loc = context.watch<LocaleProvider>();
     final currentUser = context.watch<AuthProvider>().user;
     final orderService = OrderService();
-    final currencyFormat = NumberFormat.currency(
-      locale: 'es_MX',
-      symbol: '\$',
-      decimalDigits: 0,
-    );
 
     return StreamBuilder<OrderModel?>(
       stream: orderService.getOrderByIdStream(initialOrder.id),
@@ -108,7 +104,7 @@ class OrderDetailScreen extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text(
-                          '${currencyFormat.format(order.total)} MXN',
+                          CurrencyFormatter.formatMxn(order.total),
                           style: Theme.of(context)
                               .textTheme
                               .titleLarge
@@ -189,7 +185,7 @@ class OrderDetailScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              '${qty}x · ${currencyFormat.format(subtotal)} MXN',
+                              '${qty}x · ${CurrencyFormatter.formatMxn(subtotal)}',
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
